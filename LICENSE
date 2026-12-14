@@ -1,0 +1,59 @@
+TapeSquawk Personal Use License
+
+Copyright (c) 2026 TapeSquawk. All rights reserved.
+
+TapeSquawk is the userscript in this repository, together with its name, logo,
+text and design (the "Software").
+
+1. What you may do
+
+You may install and run the Software, unmodified, on your own devices, for your
+own trading or personal use, free of charge. You may keep a personal backup copy
+of the file for that purpose.
+
+2. What you may not do
+
+Without the owner's prior written permission, you may not:
+
+  a. copy, upload, publish, post, mirror, or redistribute the Software or any
+     part of it, in any form, anywhere;
+  b. sell, rent, lease, license, or charge for the Software, or include it in
+     any paid or free product, course, group, membership, or bundle;
+  c. modify the Software, or create derivative works, forks, or other software
+     based on it or on any substantial part of its code;
+  d. remove or change any copyright notice, license notice, name, logo, or
+     credit in the Software;
+  e. use the TapeSquawk name or logo, or any confusingly similar name or
+     branding, for another product or service.
+
+3. GitHub
+
+This repository is public. GitHub's Terms of Service allow other GitHub users to
+view and fork public repositories using GitHub's features. Nothing in this
+license grants you any additional rights beyond what GitHub's Terms provide and
+what is written in section 1.
+
+4. Ownership
+
+The Software is licensed, not sold. The owner keeps all rights not expressly
+granted here. Tradovate and other names mentioned belong to their owners.
+TapeSquawk is not affiliated with, endorsed by, or sponsored by Tradovate.
+
+5. Ending of this license
+
+This license ends automatically if you break any of its terms. When it ends,
+you must stop using the Software and delete all copies you hold.
+
+6. No warranty and no trading advice
+
+The Software is provided "as is", without warranty of any kind. It reads the
+Tradovate web page and may stop working when that page changes. It is a sound
+tool only and gives no trading advice. Trading futures involves risk of loss,
+and all trading decisions are yours. To the fullest extent the law allows, the
+owner is not liable for any loss or damage arising from the use of the
+Software.
+
+7. Permission requests
+
+To ask for permission to do anything section 2 does not allow, open an issue at
+https://github.com/tapesquawk/tapesquawk/issues
