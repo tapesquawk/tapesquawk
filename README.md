@@ -31,7 +31,7 @@ It is read-only. It never places, changes or cancels orders.
 
 ## Get Premium
 
-1. Buy the TapeSquawk Premium code on [Buy Me a Coffee](https://buymeacoffee.com/tapesquawk). It is a one-time $15, not a subscription.
+1. Buy the [TapeSquawk Premium code](https://buymeacoffee.com/tapesquawk/e/610659) on Buy Me a Coffee. It is a one-time $15, not a subscription.
 2. Your code is shown right after you pay.
 3. In the TapeSquawk panel, open Settings (the gear), type the code in the **Premium code** box and press **Unlock**.
 

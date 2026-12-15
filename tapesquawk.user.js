@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.3
+// @version      4.4
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -43,11 +43,11 @@
   // ===== PREMIUM: one-time unlock. Free users get the basics, a code unlocks the rest =====
   const PREMIUM = {
     price: '$15',
-    link: 'https://buymeacoffee.com/tapesquawk', // where people buy the code
+    link: 'https://buymeacoffee.com/tapesquawk/e/610659', // where people buy the code
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.3';
+  const VERSION = '4.4';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;
