@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      3.7
+// @version      3.8
 // @description  Stop watching. Start listening. Sound, voice, sweep calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -684,7 +684,8 @@
     '<div id="sqSet">' + settingsHtml + '</div>' +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
-    '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">github.com/tapesquawk/tapesquawk</a></div></div>';
+    '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
+    '<a href="https://buymeacoffee.com/tapesquawk" target="_blank" rel="noopener">\u2615 Buy me a coffee</a></div></div>';
 
   const css = document.createElement('style');
   css.textContent =
@@ -1096,7 +1097,7 @@
   }
   function debugDump(e, under) {
     const found = timeNodes(3);
-    const out = ['TapeSquawk 3.7 debug', 'clicked ' + nameOf(e.target) + ' at ' + e.clientX + ',' + e.clientY + ' dpr ' + devicePixelRatio,
+    const out = ['TapeSquawk 3.8 debug', 'clicked ' + nameOf(e.target) + ' at ' + e.clientX + ',' + e.clientY + ' dpr ' + devicePixelRatio,
       'under click: ' + under.slice(0, 6).map(nameOf).join(' > '),
       'page: ' + JSON.stringify(countKinds(document.body)) + ' iframes ' + document.querySelectorAll('iframe').length +
         ' canvases ' + document.querySelectorAll('canvas').length +
