@@ -2,28 +2,47 @@
 
 **Stop watching. Start listening.**
 
-TapeSquawk is a free browser tool that turns the Tradovate Time & Sales tape into sound and voice, so you can hear what the tape is doing without staring at it.
+TapeSquawk is a browser tool that turns the Tradovate Time & Sales tape into sound and voice, so you can hear what the tape is doing without staring at it. The basic version is free. A one-time $15 Premium code unlocks everything.
 
 It is read-only. It never places, changes or cancels orders.
 
 ## What it does
 
+### Free
+
 - Beeps for every print above your minimum size, with a different sound for buys and sells
 - Voice callouts for big prints, for example "Buy 25 at 5 0 8"
-- Sweep calls when several prints on one side hit within a short window
 - Price calls each time price crosses your chosen step
-- Price alerts at levels you type in, or arm the prior day, Asia, London and opening range highs and lows in one click
-- Session callouts in New York time: Asia open, London killzone, silver bullets, the 8:30 news, the New York open and the cash close, with an optional heads-up before each
-- "Tape fast" and "Tape quiet" calls when the pace of prints changes
-- Your own sounds, voices and wording, plus quick presets
+- Price alerts at levels you type in
+- Four built-in sound themes, your choice of voice and speed
 - Mute and unmute with Alt+M
+
+### Premium (one-time $15)
+
+- Sweep calls when several prints on one side hit within a short window
+- Absorption calls when heavy buying or selling at one price fails to push through it, for example "Sells absorbed 150 at 2 9 0"
+- Delta calls: buy size minus sell size, spoken every few minutes, with a live readout in the panel
+- Session callouts in New York time: Asia open, London killzone, silver bullets, the 8:30 news, the New York open and the cash close, with an optional heads-up before each
+- Session levels: arm the prior day, Asia, London and opening range highs and lows as alerts in one click
+- "Tape fast" and "Tape quiet" calls when the pace of prints changes
+- Alerts that re-arm themselves, and a heads-up as price gets close
+- Your own sound files, your own synth sounds, separate buy and sell voices, your own wording, and presets
+- No sponsor spot
+
+## Get Premium
+
+1. Buy the TapeSquawk Premium code on [Buy Me a Coffee](https://buymeacoffee.com/tapesquawk). It is a one-time $15, not a subscription.
+2. Your code is shown right after you pay.
+3. In the TapeSquawk panel, open Settings (the gear), type the code in the **Premium code** box and press **Unlock**.
+
+The code is saved in that browser. On another browser or computer of your own, type it in again. It is for you only, so please don't share it. Lost your code? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com) from the address you paid with.
 
 ## Install
 
 1. Install the Tampermonkey browser extension (Chrome, Brave, Edge or Firefox).
 2. Click [Install TapeSquawk](https://raw.githubusercontent.com/tapesquawk/tapesquawk/main/tapesquawk.user.js). Tampermonkey opens an install page. Click Install.
 3. Open Tradovate in your browser (trader.tradovate.com) with a Time & Sales window showing its time, price and size columns.
-4. In the TapeSquawk panel, press **Pick tape**, then click any row in Time & Sales.
+4. In the TapeSquawk panel, press **Pick tape**, then click any row in Time & Sales. Press Esc if you change your mind.
 5. Press **Test sound** to check your volume.
 
 Tampermonkey checks this page for new versions and updates the script on its own.
@@ -33,15 +52,15 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Is it safe?
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
-- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. The sponsor spot and the small links at the bottom of the panel only open when you click them. The sponsor spot is plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
-- **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js).
+- **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The sponsor spot and the small links at the bottom of the panel only open when you click them. Until a sponsor is set, the sponsor spot just opens a blank email to us. The sponsor spot is plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
+- **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js). Your Premium code is checked inside your browser and is never sent anywhere.
 - **Easy to remove.** Delete it from Tampermonkey at any time.
 
 ## Sponsors and affiliate links
 
-TapeSquawk is free. The panel has one small sponsor spot. A paid or affiliate link there is marked "Sponsored", and TapeSquawk may earn money if you buy through it. It never plays spoken ads.
+The free version has one small sponsor spot in the panel. Premium removes it. A paid or affiliate link there is marked "Sponsored", and TapeSquawk may earn money if you buy through it. It never plays spoken ads.
 
-Want to advertise? [Contact us](https://github.com/tapesquawk/tapesquawk/issues).
+Want to advertise? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subject=TapeSquawk%20advertising).
 
 ## Good to know
 
@@ -49,15 +68,24 @@ Want to advertise? [Contact us](https://github.com/tapesquawk/tapesquawk/issues)
 - TapeSquawk reads the Tradovate web page, so a Tradovate update can break it until it is fixed.
 - It runs on the Tradovate web trader at trader.tradovate.com. If you have moved to the new NinjaTrader Web, it will not run there yet.
 - It needs the Time & Sales timestamp, price and size columns showing.
+- It is built for NQ and MNQ. It needs prices shown with one or two decimal places, so markets quoted another way (whole numbers, some currencies and treasuries) may not be picked up.
+- Keep the Tradovate tab visible. Browsers slow down hidden and minimized tabs, so calls can arrive late or not at all. A separate window you can see is fine.
+- After you reload the page, click anywhere on it once. Browsers block sound until you do.
+- If the Time & Sales window is closed or rebuilt, TapeSquawk says "Tape lost" and you need to press **Pick tape** again. Price alerts do not work until you do.
+- Premium is a one-time payment for the features listed above. It does not change the limits in this list.
+- Session levels (prior day, Asia, London, opening range) come only from prints TapeSquawk saw while the page was open. If it was closed for part of a session, check the levels against your chart and type over them in Settings.
+- Absorption and delta are estimates worked out from the buy and sell colors in Time & Sales. TapeSquawk cannot see resting or hidden orders, so this is not iceberg detection.
+- Levels and alerts are for one market at a time. If you point Time & Sales at another market, clear them first.
 - It is a sound tool only. It does not give trading advice.
 
 ## Support
 
-- Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Please include a screenshot of it.
+- Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
+- Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 - If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk), or use the link at the bottom of the panel. It helps me keep it working when Tradovate changes things.
 
 ## License
 
-TapeSquawk is free to use for your own trading, but it is not open source. You may not copy, redistribute, resell or modify it without permission. See [LICENSE](LICENSE).
+The basic version of TapeSquawk is free to use for your own trading, and Premium features need a code. It is not open source. You may not copy, redistribute, resell or modify it, share a Premium code, or get around the Premium lock without permission. See [LICENSE](LICENSE).
 
 TapeSquawk is not affiliated with, endorsed by, or sponsored by Tradovate. Trading futures involves risk of loss.
