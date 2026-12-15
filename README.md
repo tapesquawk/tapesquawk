@@ -33,12 +33,19 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Is it safe?
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
-- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. The two small links at the bottom of the panel (GitHub and Buy Me a Coffee) only open when you click them. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
+- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. The sponsor spot and the small links at the bottom of the panel only open when you click them. The sponsor spot is plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js).
 - **Easy to remove.** Delete it from Tampermonkey at any time.
 
+## Sponsors and affiliate links
+
+TapeSquawk is free. The panel has one small sponsor spot. A paid or affiliate link there is marked "Sponsored", and TapeSquawk may earn money if you buy through it. It never plays spoken ads.
+
+Want to advertise? [Contact us](https://github.com/tapesquawk/tapesquawk/issues).
+
 ## Good to know
 
+- Check your prop firm's rules before using it.
 - TapeSquawk reads the Tradovate web page, so a Tradovate update can break it until it is fixed.
 - It runs on the Tradovate web trader at trader.tradovate.com. If you have moved to the new NinjaTrader Web, it will not run there yet.
 - It needs the Time & Sales timestamp, price and size columns showing.

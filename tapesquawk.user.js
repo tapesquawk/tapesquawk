@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      3.8
+// @version      3.9
 // @description  Stop watching. Start listening. Sound, voice, sweep calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -29,6 +29,14 @@
 (function () {
   'use strict';
   if (document.getElementById('sqBox')) return; // never run two boxes
+
+  // ===== SPONSOR SPOT: change only this block =====
+  const SPONSOR = {
+    show: true,               // false = no ad space (for a premium copy)
+    title: 'Your brand here', // sponsor name or offer
+    link: '',                 // sponsor or affiliate link (https://...). Empty = "advertise" spot
+    email: ''                 // your business email for advertisers
+  };
 
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
@@ -659,6 +667,15 @@
   // the tagline lives in the header, under the brand name, so it still shows when collapsed
   const box = document.createElement('div');
   box.id = 'sqBox';
+  // until a sponsor link is set, the spot invites advertisers to contact you
+  const adLink = SPONSOR.link || (SPONSOR.email
+    ? 'mailto:' + SPONSOR.email + '?subject=TapeSquawk%20advertising'
+    : 'https://github.com/tapesquawk/tapesquawk/issues');
+  const adHtml = !SPONSOR.show ? '' :
+    '<a class="sqAd' + (SPONSOR.link ? ' paid' : '') + '" href="' + adLink + '" target="_blank" rel="noopener sponsored">' +
+    '<small>' + (SPONSOR.link ? 'SPONSORED \u00b7 WE MAY EARN A COMMISSION' : 'SPONSOR SPOT AVAILABLE') + '</small>' +
+    '<b>' + SPONSOR.title + (SPONSOR.link ? '' : ' \u00b7 Advertise with us') + '</b></a>';
+
   box.innerHTML =
     '<div class="sqHead" id="sqHead" title="Drag to move">' +
     '<div class="sqBrand">' + LOGO + '<div class="sqTxt"><div class="sqName">TAPE<span>SQUAWK</span></div>' +
@@ -682,6 +699,7 @@
     '<div id="sqAlerts"></div>' +
     '<div id="sqStatus">Press Pick tape</div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
+    adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
@@ -719,6 +737,10 @@
     '#sqBox #sqStatus::before{content:"";flex:none;width:7px;height:7px;border-radius:4px;background:#2fdc6a}' +
     '#sqBox .sqNote{font-size:8.5px;line-height:1.3;text-align:center;color:#aab4c8}' +
     '#sqBox .sqNote a{color:#ffd60a}' +
+    '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
+    '#sqBox a.sqAd.paid{border-style:solid}' +
+    '#sqBox a.sqAd small{display:block;font-size:8.5px;letter-spacing:.06em;color:#aab4c8}' +
+    '#sqBox a.sqAd b{font-size:11px;color:#ffd60a}' +
     '#sqBox button{background:#ffd60a!important;color:#000!important;border:0!important;' +
     'border-radius:7px;padding:5px 8px;font-weight:bold;cursor:pointer}' +
     '#sqBox .sqHead button.sqIcon{width:26px;height:17px;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;' +
