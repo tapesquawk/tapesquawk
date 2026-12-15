@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.4
+// @version      4.5
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -11,6 +11,7 @@
 // @updateURL    https://raw.githubusercontent.com/tapesquawk/tapesquawk/main/tapesquawk.user.js
 // @downloadURL  https://raw.githubusercontent.com/tapesquawk/tapesquawk/main/tapesquawk.user.js
 // @match        https://trader.tradovate.com/*
+// @match        https://web-trader.ninjatrader.com/*
 // @noframes
 // @grant        none
 // ==/UserScript==
@@ -25,7 +26,8 @@
  * premium lock, and you may not remove this notice or the TapeSquawk name and credits. Full terms: the LICENSE file at
  * https://github.com/tapesquawk/tapesquawk
  *
- * Provided as is, with no warranty. Not trading advice. Not affiliated with Tradovate.
+ * Provided as is, with no warranty. Not trading advice. Not affiliated with Tradovate
+ * or NinjaTrader.
  */
 
 (function () {
@@ -47,7 +49,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.4';
+  const VERSION = '4.5';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;
@@ -534,6 +536,9 @@
   }
 
   // ---------- read the tape ----------
+  // "3:59:59 pm" style clocks (NinjaTrader Web) become 24-hour; "15:59:59" is left alone
+  const hour = (h, text) => /[ap]m/i.test(text) ? (+h) % 12 + (/pm/i.test(text) ? 12 : 0) : +h;
+
   function readRows(el) {
     const cells = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -573,7 +578,7 @@
       const tm = time.text.match(/(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?/);
       rows.push({
         key: time.text + '|' + price.text + '|' + size.text,
-        t: ((+tm[1]) * 3600 + (+tm[2]) * 60 + (+tm[3])) * 1000 + (tm[4] ? +tm[4].padEnd(3, '0') : 0),
+        t: (hour(tm[1], time.text) * 3600 + (+tm[2]) * 60 + (+tm[3])) * 1000 + (tm[4] ? +tm[4].padEnd(3, '0') : 0),
         price: +price.text.replace(/,/g, ''),
         size: +size.text.replace(/,/g, ''),
         el: price.el
@@ -846,7 +851,7 @@
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
     adHtml +
-    '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate.<br>' +
+    '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate or NinjaTrader.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
     '<a href="https://buymeacoffee.com/tapesquawk" target="_blank" rel="noopener">\u2615 Buy me a coffee</a></div></div>';
@@ -1354,7 +1359,7 @@
   }
   function debugDump(e, under) {
     const found = timeNodes(3);
-    const out = ['TapeSquawk ' + VERSION + ' debug', 'clicked ' + nameOf(e.target) + ' at ' + e.clientX + ',' + e.clientY + ' dpr ' + devicePixelRatio,
+    const out = ['TapeSquawk ' + VERSION + ' debug on ' + location.host, 'clicked ' + nameOf(e.target) + ' at ' + e.clientX + ',' + e.clientY + ' dpr ' + devicePixelRatio,
       'under click: ' + under.slice(0, 6).map(nameOf).join(' > '),
       'page: ' + JSON.stringify(countKinds(document.body)) + ' iframes ' + document.querySelectorAll('iframe').length +
         ' canvases ' + document.querySelectorAll('canvas').length +
