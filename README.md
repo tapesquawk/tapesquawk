@@ -33,7 +33,7 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Is it safe?
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
-- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
+- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. The two small links at the bottom of the panel (GitHub and Buy Me a Coffee) only open when you click them. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js).
 - **Easy to remove.** Delete it from Tampermonkey at any time.
 
@@ -47,7 +47,7 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Support
 
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Please include a screenshot of it.
-- If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk). It helps me keep it working when Tradovate changes things.
+- If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk), or use the link at the bottom of the panel. It helps me keep it working when Tradovate changes things.
 
 ## License
 
