@@ -22,27 +22,31 @@ It is read-only. It never places, changes or cancels orders.
 
 1. Install the Tampermonkey browser extension (Chrome, Brave, Edge or Firefox).
 2. Click [Install TapeSquawk](https://raw.githubusercontent.com/tapesquawk/tapesquawk/main/tapesquawk.user.js). Tampermonkey opens an install page. Click Install.
-3. Open Tradovate in your browser (trader.tradovate.com) with a Time & Sales window showing.
+3. Open Tradovate in your browser (trader.tradovate.com) with a Time & Sales window showing its time, price and size columns.
 4. In the TapeSquawk panel, press **Pick tape**, then click any row in Time & Sales.
 5. Press **Test sound** to check your volume.
 
 Tampermonkey checks this page for new versions and updates the script on its own.
 
+**Panel doesn't show up in Chrome, Brave or Edge?** Newer versions of these browsers block userscripts until you allow them. Open your extensions page, find Tampermonkey, and turn on **Allow User Scripts** (newer versions) or **Developer mode** (older versions). Tampermonkey's [FAQ](https://accounts.tampermonkey.net/faq.php?q=Q209) has the current steps. Firefox needs nothing extra.
+
 ## Is it safe?
 
-- **Read-only.** It reads the text of the Time & Sales rows you see on screen and nothing else. It contains no order code.
-- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage.
+- **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
+- **Nothing leaves your browser.** It makes no network requests. Your settings and sound files stay in your browser's own storage. If it can't find the tape it can show a debug report on screen, and copying that report is up to you.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js).
 - **Easy to remove.** Delete it from Tampermonkey at any time.
 
 ## Good to know
 
 - TapeSquawk reads the Tradovate web page, so a Tradovate update can break it until it is fixed.
+- It runs on the Tradovate web trader at trader.tradovate.com. If you have moved to the new NinjaTrader Web, it will not run there yet.
+- It needs the Time & Sales timestamp, price and size columns showing.
 - It is a sound tool only. It does not give trading advice.
 
 ## Support
 
-- Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues).
+- Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Please include a screenshot of it.
 - If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk). It helps me keep it working when Tradovate changes things.
 
 ## License
