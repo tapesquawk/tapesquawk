@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.6
+// @version      4.7
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -37,6 +37,8 @@
   // ===== PROP FIRM DISCOUNTS: your affiliate offers. Add, change or remove entries only here =====
   // firm = name shown, off = the green badge, line = one short sentence, code = promo code, link = your affiliate link
   const DEALS = [
+    { firm: 'Bulenox', off: 'UP TO 89% OFF', line: 'Up to 89% off qualification accounts with the code below.',
+      code: 'TAPESQUAWK', link: 'https://bulenox.com/member/aff/go/bobby992' },
     { firm: 'Vest Markets', off: '2.5% OFF', line: '2.5% off evaluation purchases with the code below.',
       code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' }
   ];
@@ -49,7 +51,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.6';
+  const VERSION = '4.7';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;

@@ -61,6 +61,7 @@ The panel has a **Prop firm discounts** line that opens a short list of offers, 
 
 | Firm | Offer | Code | Link |
 |---|---|---|---|
+| Bulenox | Up to 89% off qualification accounts | `TAPESQUAWK` | [Get deal](https://bulenox.com/member/aff/go/bobby992) |
 | Vest Markets | 2.5% off evaluation purchases | `ELTAPESQUAWK` | [Get deal](https://next.vestmarkets.com/r/eltapesquawk) |
 
 Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subject=TapeSquawk%20prop%20firm%20listing).
