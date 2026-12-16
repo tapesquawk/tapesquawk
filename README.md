@@ -44,6 +44,8 @@ The code is saved in that browser, for that site. On the other site, or on anoth
 4. In the TapeSquawk panel, press **Pick tape**, then click any row in Time & Sales. Press Esc if you change your mind.
 5. Press **Test sound** to check your volume.
 
+New to it? The [step-by-step tutorial](TUTORIAL.md) walks through every setting, with pictures.
+
 Tampermonkey checks this page for new versions and updates the script on its own.
 
 **Panel doesn't show up in Chrome, Brave or Edge?** Newer versions of these browsers block userscripts until you allow them. Open your extensions page, find Tampermonkey, and turn on **Allow User Scripts** (newer versions) or **Developer mode** (older versions). Tampermonkey's [FAQ](https://accounts.tampermonkey.net/faq.php?q=Q209) has the current steps. Firefox needs nothing extra.
@@ -84,6 +86,7 @@ Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapes
 
 ## Support
 
+- How to use it: read the [tutorial](TUTORIAL.md).
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
 - Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X and [@tapesquawk](https://www.tiktok.com/@tapesquawk) on TikTok.
 - Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
