@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.5
+// @version      4.6
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -34,13 +34,13 @@
   'use strict';
   if (document.getElementById('sqBox')) return; // never run two boxes
 
-  // ===== SPONSOR SPOT: change only this block =====
-  const SPONSOR = {
-    show: true,               // false = no ad space (for a premium copy)
-    title: 'Your brand here', // sponsor name or offer
-    link: '',                 // sponsor or affiliate link (https://...). Empty = "advertise" spot
-    email: 'tapesquawk@gmail.com' // business email for advertisers
-  };
+  // ===== PROP FIRM DISCOUNTS: your affiliate offers. Add, change or remove entries only here =====
+  // firm = name shown, off = the green badge, line = one short sentence, code = promo code, link = your affiliate link
+  const DEALS = [
+    { firm: 'Vest Markets', off: '2.5% OFF', line: '2.5% off evaluation purchases with the code below.',
+      code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' }
+  ];
+  const CONTACT = 'tapesquawk@gmail.com'; // where firms write to be listed
 
   // ===== PREMIUM: one-time unlock. Free users get the basics, a code unlocks the rest =====
   const PREMIUM = {
@@ -49,7 +49,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.5';
+  const VERSION = '4.6';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;
@@ -811,14 +811,18 @@
   // the tagline lives in the header, under the brand name, so it still shows when collapsed
   const box = document.createElement('div');
   box.id = 'sqBox';
-  // until a sponsor link is set, the spot invites advertisers to contact you
-  const adLink = SPONSOR.link || (SPONSOR.email
-    ? 'mailto:' + SPONSOR.email + '?subject=TapeSquawk%20advertising'
-    : 'https://github.com/tapesquawk/tapesquawk/issues');
-  const adHtml = !SPONSOR.show ? '' :
-    '<a class="sqAd' + (SPONSOR.link ? ' paid' : '') + '" href="' + adLink + '" target="_blank" rel="noopener sponsored">' +
-    '<small>' + (SPONSOR.link ? 'SPONSORED \u00b7 WE MAY EARN A COMMISSION' : 'SPONSOR SPOT AVAILABLE') + '</small>' +
-    '<b>' + SPONSOR.title + (SPONSOR.link ? '' : ' \u00b7 Advertise with us') + '</b></a>';
+  // the discounts section: one closed line that opens a card per firm; "coming soon" while the list is empty
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const adHtml = !DEALS.length
+    ? '<a class="sqAd" href="mailto:' + CONTACT + '?subject=TapeSquawk%20prop%20firm%20listing" target="_blank" rel="noopener">' +
+      '<small>PROP FIRM DISCOUNTS</small><b>Coming soon \u00b7 Run a prop firm? Email us</b></a>'
+    : '<details id="sqDeals"><summary><span>PROP FIRM DISCOUNTS<small>' + DEALS.length + (DEALS.length === 1 ? ' offer' : ' offers') + '</small></span></summary>' +
+      DEALS.map(d =>
+        '<div class="sqDeal"><div><b>' + esc(d.firm) + '</b><i>' + esc(d.off) + '</i></div>' +
+        '<p>' + esc(d.line) + '</p>' +
+        '<div><span>Code <button class="sqCode" title="Click to copy">' + esc(d.code) + '</button></span>' +
+        '<a href="' + esc(d.link) + '" target="_blank" rel="noopener sponsored">Get deal</a></div></div>').join('') +
+      '<p class="sqFine">Affiliate links. TapeSquawk may earn a commission if you sign up. Offers change, so check the firm\u2019s site.</p></details>';
 
   box.innerHTML =
     '<div class="sqHead" id="sqHead" title="Drag to move">' +
@@ -843,7 +847,7 @@
     '<div id="sqAlerts"></div>' +
     '<div id="sqUp"><b>Premium feature</b>' +
     '<span>A one-time ' + PREMIUM.price + ' unlocks sweep, absorption and delta calls, session callouts and levels, ' +
-    'your own sounds, voices and wording, presets, and removes the sponsor spot.</span>' +
+    'your own sounds, voices and wording, and presets.</span>' +
     '<div class="sqRow"><a class="sqBtn" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium</a>' +
     '<button id="sqUpCode">I have a code</button></div>' +
     '<button id="sqUpClose">Not now</button></div>' +
@@ -854,6 +858,8 @@
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate or NinjaTrader.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
+    '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener">X</a> \u00b7 ' +
+    '<a href="https://www.tiktok.com/@tapesquawk" target="_blank" rel="noopener">TikTok</a> \u00b7 ' +
     '<a href="https://buymeacoffee.com/tapesquawk" target="_blank" rel="noopener">\u2615 Buy me a coffee</a></div></div>';
 
   const css = document.createElement('style');
@@ -892,8 +898,20 @@
     '#sqBox .sqNote{font-size:8.5px;line-height:1.3;text-align:center;color:#aab4c8}' +
     '#sqBox .sqNote a{color:#ffd60a}' +
     '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
-    '#sqBox a.sqAd.paid{border-style:solid}' +
-    '#sqBox.pro a.sqAd{display:none}' +
+    '#sqBox details#sqDeals{padding:0;border:1px solid #ffd60a;border-radius:8px;background:#0b142b}' +
+    '#sqBox #sqDeals>summary{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;list-style:none;font-size:10px;letter-spacing:.06em}' +
+    '#sqBox #sqDeals>summary::-webkit-details-marker{display:none}' +
+    '#sqBox #sqDeals>summary small{display:block;margin-top:2px;font-size:9.5px;font-weight:normal;letter-spacing:0;color:#aab4c8}' +
+    '#sqBox #sqDeals>summary::after{content:"\\203A";font-size:17px;line-height:1;transition:transform .15s}' +
+    '#sqBox #sqDeals[open]>summary::after{transform:rotate(90deg)}' +
+    '#sqBox .sqDeal{display:grid;gap:5px;margin:0 6px 6px;padding:8px 9px;border:1px solid #3a4a72;border-radius:8px}' +
+    '#sqBox .sqDeal>div{display:flex;justify-content:space-between;align-items:center;gap:6px}' +
+    '#sqBox .sqDeal b{font-size:12.5px}' +
+    '#sqBox .sqDeal i{padding:2px 6px;border-radius:4px;background:#2fdc6a;color:#000;font-size:9px;font-style:normal;font-weight:bold;white-space:nowrap}' +
+    '#sqBox .sqDeal p{margin:0;font-size:10px;line-height:1.3;color:#aab4c8}' +
+    '#sqBox .sqDeal span{font-size:10px;color:#aab4c8}' +
+    '#sqBox .sqDeal a{color:#ffd60a;font-size:11px;font-weight:bold}' +
+    '#sqBox p.sqFine{margin:0 9px 7px;font-size:9px;line-height:1.35;color:#aab4c8}' +
     '#sqBox #sqUp{display:none;gap:6px;padding:8px;border:2px solid #2fdc6a;border-radius:8px;background:#0b142b;line-height:1.35}' +
     '#sqBox #sqUp.open{display:grid}' +
     '#sqBox #sqUp b{font-size:12px;color:#2fdc6a}' +
@@ -917,6 +935,7 @@
     '#sqBox .sqHead button.sqIcon{width:26px;height:17px;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;' +
     'background:#14213d!important;color:#ffd60a!important}' +
     '#sqBox button#sqArm{background:transparent!important;color:#ffd60a!important;border:2px solid #ffd60a!important}' +
+    '#sqBox button.sqCode{padding:2px 6px;border:1px dashed #ffd60a!important;border-radius:4px;background:transparent!important;color:#fff!important;font:bold 10px Consolas,monospace}' +
     '#sqBox label{color:#fff!important;text-transform:none!important;margin:0}' +
     '#sqBox input[type=number]{width:60px;color:#000!important;background:#fff!important}' +
     '#sqBox .sqF input[type=number]{width:100%;height:28px;text-align:center;font-size:13px;font-weight:bold;' +
@@ -1004,6 +1023,17 @@
   };
   $('sqKey').onkeydown = e => { if (e.key === 'Enter') $('sqKeyGo').click(); };
   $('sqKeyOff').onclick = () => { cfg.key = ''; save(); applyPro(false); status('Premium code removed'); };
+
+  // ---------- prop firm discounts ----------
+  if ($('sqDeals')) $('sqDeals').addEventListener('toggle', keepOnScreen);
+  box.querySelectorAll('.sqCode').forEach(b => {
+    b.onclick = () => {
+      const code = b.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => status('Code ' + code + ' copied')).catch(() => status('Code: ' + code));
+      } else status('Code: ' + code);
+    };
+  });
 
   // ---------- drag to move ----------
   function place(x, y) {

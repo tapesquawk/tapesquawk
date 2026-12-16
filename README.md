@@ -27,7 +27,6 @@ It is read-only. It never places, changes or cancels orders.
 - "Tape fast" and "Tape quiet" calls when the pace of prints changes
 - Alerts that re-arm themselves, and a heads-up as price gets close
 - Your own sound files, your own synth sounds, separate buy and sell voices, your own wording, and presets
-- No sponsor spot
 
 ## Get Premium
 
@@ -52,15 +51,19 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Is it safe?
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
-- **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The sponsor spot and the small links at the bottom of the panel only open when you click them. Until a sponsor is set, the sponsor spot just opens a blank email to us. The sponsor spot is plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
+- **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The prop firm discount links and the small links at the bottom of the panel only open when you click them. They are plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js). Your Premium code is checked inside your browser and is never sent anywhere.
 - **Easy to remove.** Delete it from Tampermonkey at any time.
 
-## Sponsors and affiliate links
+## Prop firm discounts and affiliate links
 
-The free version has one small sponsor spot in the panel. Premium removes it. A paid or affiliate link there is marked "Sponsored", and TapeSquawk may earn money if you buy through it. It never plays spoken ads.
+The panel has a **Prop firm discounts** line that opens a short list of offers, each with a promo code and a link. These are affiliate links: TapeSquawk may earn a commission if you sign up through one, at no extra cost to you. Offers change, so check the firm's own site before you buy. TapeSquawk never plays spoken ads.
 
-Want to advertise? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subject=TapeSquawk%20advertising).
+| Firm | Offer | Code | Link |
+|---|---|---|---|
+| Vest Markets | 2.5% off evaluation purchases | `ELTAPESQUAWK` | [Get deal](https://next.vestmarkets.com/r/eltapesquawk) |
+
+Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subject=TapeSquawk%20prop%20firm%20listing).
 
 ## Good to know
 
@@ -81,7 +84,7 @@ Want to advertise? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subj
 ## Support
 
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
-- Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X.
+- Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X and [@tapesquawk](https://www.tiktok.com/@tapesquawk) on TikTok.
 - Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 - If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk), or use the link at the bottom of the panel. It helps me keep it working when the trading sites change things.
 
