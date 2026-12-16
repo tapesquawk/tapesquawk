@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.3
-// @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Read-only.
+// @version      0.4
+// @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Free. It never places, changes or cancels orders.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
 // @license      All rights reserved. Free for personal use only. See the LICENSE file in the repository.
@@ -18,11 +18,10 @@
 /*
  * TapeSquawk for Vest, copyright (c) 2026 TapeSquawk. All rights reserved.
  *
- * The basic version is free to install and use for your own trading. Premium features
- * need an unlock code bought from the owner. Without written permission you may
+ * Free to install and use for your own trading. Without written permission you may
  * not copy, republish, redistribute, resell, sublicense, host, modify, or build other
- * works from this script or any part of it, share an unlock code or get around the
- * premium lock, and you may not remove this notice or the TapeSquawk name and credits. Full terms: the LICENSE file at
+ * works from this script or any part of it, and you may not remove this notice or the
+ * TapeSquawk name and credits. Full terms: the LICENSE file at
  * https://github.com/tapesquawk/tapesquawk
  *
  * Provided as is, with no warranty. Not trading advice. Not affiliated with Vest Markets.
@@ -42,14 +41,7 @@
   ];
   const CONTACT = 'tapesquawk@gmail.com'; // where firms write to be listed
 
-  // ===== PREMIUM: one-time unlock. Free users get the basics, a code unlocks the rest =====
-  const PREMIUM = {
-    price: '$15',
-    link: 'https://buymeacoffee.com/tapesquawk/e/610659', // where people buy the code
-    hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
-  };
-
-  const VERSION = '0.3';
+  const VERSION = '0.4';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -83,7 +75,7 @@
     absorb: true, absMin: 250000, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
-    alerts: [], pos: null, myPreset: null, key: '', dock: true, auto: true, open: false, v: 3
+    alerts: [], pos: null, myPreset: null, offer: true, dock: true, auto: true, open: false, v: 3
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -105,7 +97,7 @@
   let lvDirty = false;
   const saveLv = () => { try { localStorage.setItem(LKEY, JSON.stringify(lv)); } catch (e) {} lvDirty = false; };
 
-  let ctx = null, root = null, obs = null, picking = false, pickTimer = 0, timer = 0, muted = false, pro = false;
+  let ctx = null, root = null, obs = null, picking = false, pickTimer = 0, timer = 0, muted = false;
   let prev = [], newestOnTop = true, lastPrice = null, lastSide = 1, nextAt = 0;
   let lastLevel = null, lastMark = null, alertPrev = null;
   let stamps = [], listenSince = 0, lastFast = 0, lastQuiet = 0, tickN = 0;
@@ -122,7 +114,7 @@
     ticks:   { name: 'Geiger ticks',  buy: [2200], sell: [700], type: 'square', bigType: 'sawtooth', dur: 0.015, bigDur: 0.1 }
   };
   function themeOf(k) {
-    if (pro && k === 'mine') {
+    if (k === 'mine') {
       const s = cfg.synth;
       return { buy: [s.buy], sell: [s.sell], type: s.type, bigType: s.type, dur: s.ms / 1000, bigDur: s.ms * 3 / 1000 };
     }
@@ -190,7 +182,7 @@
   }
 
   function customBuf(side, big) {
-    if (!pro || cfg.theme !== 'custom') return null;
+    if (cfg.theme !== 'custom') return null;
     return (big && bufs[side > 0 ? 'bigBuy' : 'bigSell']) || bufs[side > 0 ? 'buy' : 'sell'] || null;
   }
 
@@ -254,7 +246,7 @@
     const a = audio();
     const t = Math.max(a.currentTime, nextAt);
     let wait = 1000;
-    if (pro && bufs.alert) {
+    if (bufs.alert) {
       const d = playBuf(bufs.alert, t, cfg.vol * 1.5, 3);
       nextAt = t + d;
       wait = d * 1000 + 100;
@@ -286,9 +278,9 @@
     else if (talking) { waiting = { text, side, at: Date.now() }; return; }
     const u = new SpeechSynthesisUtterance(text);
     u.rate = cfg.rate;
-    u.pitch = !pro ? 1 : side > 0 ? cfg.buyPitch : side < 0 ? cfg.sellPitch : 1;
+    u.pitch = side > 0 ? cfg.buyPitch : side < 0 ? cfg.sellPitch : 1;
     u.volume = Math.min(1, cfg.vol * 2);
-    const name = (pro && side > 0 && cfg.buyVoice) || (pro && side < 0 && cfg.sellVoice) || cfg.voiceName;
+    const name = (side > 0 && cfg.buyVoice) || (side < 0 && cfg.sellVoice) || cfg.voiceName;
     const v = name && speechSynthesis.getVoices().find(x => x.name === name);
     if (v) u.voice = v;
     const id = ++talkId;
@@ -307,8 +299,8 @@
     speechSynthesis.speak(u);
   }
 
-  // your own wording is a premium feature
-  const wd = k => (pro ? cfg.words : DEF.words)[k];
+  // the words for buy, sell, sweep and alert can be changed in Settings
+  const wd = k => cfg.words[k];
 
   // 26274.25 is spoken as "2 7 4"
   const spoken = price => String(Math.floor(price)).slice(-3).split('').join(' ');
@@ -349,13 +341,13 @@
         const d = Math.abs(p - a.p);
         if (a.armed === false) { if (d >= cfg.rearmPts) a.armed = true; return; }
         if ((alertPrev < a.p && p >= a.p) || (alertPrev > a.p && p <= a.p)) { hit.push(a); nearSet.delete(a.p); return; }
-        if (pro && cfg.nearPts > 0) {
+        if (cfg.nearPts > 0) {
           if (!nearSet.has(a.p) && d <= cfg.nearPts) { nearSet.add(a.p); headsUp(a); }
           else if (nearSet.has(a.p) && d > cfg.nearPts * 1.5) nearSet.delete(a.p);
         }
       });
       if (hit.length) {
-        if (pro && cfg.rearm) hit.forEach(a => { a.armed = false; });
+        if (cfg.rearm) hit.forEach(a => { a.armed = false; });
         else cfg.alerts = cfg.alerts.filter(a => !hit.includes(a));
         save();
         drawAlerts();
@@ -413,7 +405,6 @@
 
   // one click: replaces the old level alerts with the current levels
   function armLevels() {
-    if (!pro) { upsell(); return; }
     cfg.alerts = cfg.alerts.filter(a => !a.pack);
     let n = 0;
     LV_ROWS.forEach(([k, , hiTag, loTag, hiAb, loAb]) => {
@@ -450,7 +441,7 @@
   }
 
   function sessionCalls(n) {
-    if (!pro || !cfg.sessions || muted || !marketOpen(n)) return;
+    if (!cfg.sessions || muted || !marketOpen(n)) return;
     const day = n.y + '-' + n.mo + '-' + n.d;
     if (day !== firedDay) { firedDay = day; fired = new Set(); }
     // true once per day within 90 s after the moment, so a slow background timer still catches it
@@ -474,7 +465,7 @@
 
   // ---------- tape speed ----------
   function speedCheck() {
-    if (!pro || !cfg.speed || muted || !root) return;
+    if (!cfg.speed || muted || !root) return;
     const now = Date.now();
     while (stamps.length && now - stamps[0] > 310000) stamps.shift();
     if (now - listenSince < 90000) return; // need some history first
@@ -529,7 +520,7 @@
   }
 
   function callAbsorb(c) {
-    if (!pro || !cfg.absorb) return;
+    if (!cfg.absorb) return;
     status((c.side < 0 ? 'SELLS' : 'BUYS') + ' ABSORBED ' + usd(c.vol) + ' @ ' + c.price.toFixed(2));
     if (!cfg.on || muted) return;
     const t = Math.max(audio().currentTime, nextAt);
@@ -542,7 +533,7 @@
   // ---------- delta (buy dollars minus sell dollars) ----------
   const signed = d => (d > 0 ? '+' : d < 0 ? '-' : '') + usd(d);
   function drawDelta() {
-    $('sqDelta').textContent = root && pro
+    $('sqDelta').textContent = root
       ? 'Delta ' + signed(dInt) + ' this ' + cfg.deltaMin + ' min \u00b7 ' + signed(dTot) + ' since pick'
       : '';
   }
@@ -555,7 +546,7 @@
       const d = dInt;
       dBucket = b;
       dInt = 0;
-      if (pro && cfg.delta && !muted && d !== 0 && Math.abs(d) >= cfg.deltaBig) announce('Delta ' + (d > 0 ? 'plus ' : 'minus ') + spk(d));
+      if (cfg.delta && !muted && d !== 0 && Math.abs(d) >= cfg.deltaBig) announce('Delta ' + (d > 0 ? 'plus ' : 'minus ') + spk(d));
     }
     drawDelta();
   }
@@ -565,6 +556,7 @@
       const n = nyNow();
       if (root && !root.isConnected) tapeLost(); // the page rebuilt the Trades list, or the Book tab was opened
       dockCheck();
+      offerCheck();
       if (!root && !picking && cfg.auto) autoListen();
       rollDay(n);
       sessionCalls(n);
@@ -780,7 +772,7 @@
     pend = [];
     pendAt = 0;
     if (!list.length) return;
-    if (pro && cfg.absorb) list.forEach(r => absPrint(r, now));
+    if (cfg.absorb) list.forEach(r => absPrint(r, now));
     if (cfg.on && !muted) bursts(list).forEach(callBurst);
   }
 
@@ -848,20 +840,15 @@
   const hSel = (id, text) => '<label>' + text + '<select id="' + id + '"></select></label>';
   const hMon = (id, text) => '<label>' + text + ' <input type="text" id="' + id + '" class="sqMon" maxlength="12" title="Dollars. Type 150K, 1.5M or 150000."></label>';
   const hTxt = (id, text) => '<label>' + text + ' <input type="text" id="' + id + '" maxlength="20"></label>';
-  const hGrp = (title, body, id, lock) => '<details' + (id ? ' id="' + id + '"' : '') + (lock ? ' class="sqPro"' : '') + '><summary>' + title + '</summary>' + body + '</details>';
+  const hGrp = (title, body, id, lock) => '<details' + (id ? ' id="' + id + '"' : '') + '' + '><summary>' + title + '</summary>' + body + '</details>';
 
-  // anything with class sqPro is a premium feature: free users see it, and a click on it shows the offer
   const settingsHtml =
-    '<div id="sqKeyBox"><div id="sqKeyMsg"></div>' +
-    '<div class="sqRow" id="sqKeyRow"><input type="text" id="sqKey" maxlength="40" placeholder="Premium code"><button id="sqKeyGo">Unlock</button></div>' +
-    '<a class="sqBtn" id="sqKeyBuy" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium (' + PREMIUM.price + ', one time)</a>' +
-    '<button id="sqKeyOff">Remove my code from this browser</button></div>' +
-    '<div class="sqPro">' + hSel('sqPreset', 'Preset') +
+    '<div>' + hSel('sqPreset', 'Preset') +
     '<button id="sqSavePreset">Save current as My preset</button></div>' +
     hGrp('Sound',
       hSel('sqTheme', 'Sound theme') +
       hRng('sqVol', 'Volume', 0.05, 1, 0.05) +
-      '<div class="sqPro"><div class="sqSub">Build your own (theme: My synth)</div>' +
+      '<div><div class="sqSub">Build your own (theme: My synth)</div>' +
       '<label>Wave<select id="sqSynType"><option value="sine">Sine</option><option value="triangle">Triangle</option>' +
       '<option value="square">Square</option><option value="sawtooth">Saw</option></select></label>' +
       hNum('sqSynBuy', 'Buy pitch (Hz)', 'min="100" max="4000"') +
@@ -875,7 +862,7 @@
       hRng('sqRate', 'Speed', 0.8, 2.5, 0.1) +
       hChk('sqSayWord', 'Say the buy / sell word') +
       hChk('sqSayPrice', 'Say price on big prints') +
-      '<div class="sqPro">' +
+      '<div>' +
       hSel('sqBuyVoice', 'Buy voice') +
       hSel('sqSellVoice', 'Sell voice') +
       hRng('sqBuyPitch', 'Buy pitch', 0.5, 1.8, 0.1) +
@@ -914,7 +901,8 @@
       hNum('sqNear', 'Heads-up within (points, 0 = off)', 'min="0" step="0.25"'), '', true) +
     hChk('sqDock', 'Show inside Vest\u2019s Book / Trades card') +
     hChk('sqAuto', 'Listen by itself when the Trades tab is open') +
-    '<button id="sqCheck">Tape check report</button>' +
+    hChk('sqOffer', 'Offer the TapeSquawk discount code at Vest\u2019s checkout') +
+    '<button id="sqCheck">Check report</button>' +
     '<button id="sqReset">Reset panel position</button>';
 
   // the tagline lives in the header, under the brand name, so it still shows when collapsed
@@ -953,14 +941,8 @@
     '<div class="sqSec">PRICE ALERTS</div>' +
     '<div class="sqRow"><input type="number" id="sqAlertPrice" step="0.25" placeholder="Price">' +
     '<button id="sqAlertAdd">Add alert</button></div>' +
-    '<button id="sqArm" class="sqPro">Arm session levels</button>' +
+    '<button id="sqArm">Arm session levels</button>' +
     '<div id="sqAlerts"></div>' +
-    '<div id="sqUp"><b>Premium feature</b>' +
-    '<span>A one-time ' + PREMIUM.price + ' unlocks absorption, delta and tape speed calls, session callouts and levels, ' +
-    'your own sounds, voices and wording, and presets.</span>' +
-    '<div class="sqRow"><a class="sqBtn" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium</a>' +
-    '<button id="sqUpCode">I have a code</button></div>' +
-    '<button id="sqUpClose">Not now</button></div>' +
     '<div id="sqStatus">Open Trades to listen</div>' +
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
@@ -1025,22 +1007,6 @@
     '#sqBox .sqDeal span{font-size:10px;color:#aab4c8}' +
     '#sqBox .sqDeal a{color:#ffd60a;font-size:11px;font-weight:bold}' +
     '#sqBox p.sqFine{margin:0 9px 7px;font-size:9px;line-height:1.35;color:#aab4c8}' +
-    '#sqBox #sqUp{display:none;gap:6px;padding:8px;border:2px solid #2fdc6a;border-radius:8px;background:#0b142b;line-height:1.35}' +
-    '#sqBox #sqUp.open{display:grid}' +
-    '#sqBox #sqUp b{font-size:12px;color:#2fdc6a}' +
-    '#sqBox a.sqBtn{display:flex;align-items:center;justify-content:center;min-height:28px;padding:0 8px;border-radius:7px;' +
-    'background:#2fdc6a;color:#000;font-weight:bold;text-decoration:none;text-align:center}' +
-    '#sqBox button#sqUpClose,#sqBox button#sqKeyOff{background:transparent!important;color:#aab4c8!important;border:1px solid #3a4a72!important}' +
-    '#sqBox #sqKeyBox{display:grid;gap:6px}' +
-    '#sqBox #sqKeyMsg{font-weight:bold;line-height:1.35}' +
-    '#sqBox input#sqKey{width:100%;height:28px;padding:0 9px;border:0;border-radius:7px}' +
-    '#sqBox:not(.pro) .sqPro{opacity:.6}' +
-    '#sqBox:not(.pro) details.sqPro{opacity:1}' +
-    '#sqBox:not(.pro) details.sqPro>summary{opacity:.6}' +
-    '#sqBox:not(.pro) details.sqPro>summary::after,#sqBox:not(.pro) div.sqPro::before{content:"PREMIUM";margin-left:6px;padding:1px 5px;' +
-    'border-radius:4px;background:#2fdc6a;color:#000;font-size:8px;font-weight:bold;letter-spacing:.06em}' +
-    '#sqBox:not(.pro) div.sqPro::before{display:inline-block;margin:0 0 2px}' +
-    '#sqBox:not(.pro) .sqPro :is(input,select,button){pointer-events:none}' +
     '#sqBox a.sqAd small{display:block;font-size:8.5px;letter-spacing:.06em;color:#aab4c8}' +
     '#sqBox a.sqAd b{font-size:11px;color:#ffd60a}' +
     '#sqBox button{background:#ffd60a!important;color:#000!important;border:0!important;' +
@@ -1073,8 +1039,8 @@
   bar.innerHTML = '<a title="TapeSquawk" href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">' +
     LOGO.replace('width="32" height="26"', 'width="20" height="16"') + '</a><b>TapeSquawk</b><i></i>' +
     '<span id="sqBarStatus" title="Open Trades to listen">Open Trades</span>' +
-    '<button id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
-    '<button id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
+    '<button type="button" id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
+    '<button type="button" id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
   css.textContent +=
     '#sqBar{display:flex;align-items:center;gap:7px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:32px;padding:0 10px;' +
     'border-top:1px solid rgba(128,128,128,.22);border-bottom:1px solid rgba(128,128,128,.22);font-size:12px;line-height:1;color:inherit;' +
@@ -1099,13 +1065,13 @@
     '#sqBox.skin .sqBrand{height:44px;padding:0 2px;background:transparent}' +
     '#sqBox.skin .sqName{color:var(--sqF)}' +
     '#sqBox.skin button{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
-    '#sqBox.skin button#sqPick,#sqBox.skin button#sqAlertAdd,#sqBox.skin button#sqKeyGo{background:#fff!important;color:#000!important}' +
+    '#sqBox.skin button#sqPick,#sqBox.skin button#sqAlertAdd{background:#fff!important;color:#000!important}' +
     '#sqBox.skin button#sqArm,#sqBox.skin button.sqCode{background:transparent!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
     '#sqBox.skin .sqHead button.sqIcon{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important}' +
     '#sqBox.skin label{color:var(--sqF)!important}' +
     '#sqBox.skin .sqTog,#sqBox.skin .sqDeal,#sqBox.skin details#sqDeals{border-color:var(--sqL)}' +
     '#sqBox.skin #sqSet,#sqBox.skin details{border-top-color:var(--sqL)}' +
-    '#sqBox.skin #sqStatus,#sqBox.skin details#sqDeals,#sqBox.skin #sqUp{background:rgba(128,128,128,.13)}' +
+    '#sqBox.skin #sqStatus,#sqBox.skin details#sqDeals{background:rgba(128,128,128,.13)}' +
     '#sqBox.skin input[type=number],#sqBox.skin input[type=text],#sqBox.skin .sqF input[type=number],#sqBox.skin .sqF input[type=text]' +
     '{color:var(--sqF)!important;background:rgba(128,128,128,.13)!important;border:1px solid var(--sqL)!important;border-radius:7px}' +
     '#sqBox.skin select{color:#fff!important;background:#232826!important;border:1px solid var(--sqL);border-radius:6px}';
@@ -1115,7 +1081,12 @@
   const $ = id => box.querySelector('#' + id);
   const barStatus = bar.querySelector('#sqBarStatus');
   // Vest's card is narrow, so the strip shows a short form ("SELL $638.4K 584"); the full line is in the panel and on hover
-  const brief = t => t.replace(/ @ \d*?(\d{1,3})\.\d+$/, ' $1').replace(' ABSORBED ', ' ABS. ')
+  const brief = t => {
+    const m = t.match(/^(\S+) (\$[\d.]+[KMB]?) (.+) @ \d+\.\d+$/); // a sweep: "SELL $254.7K SWEEP @ 26630.25" becomes "SELL SWEEP $255K"
+    if (m) { const n = money(m[2]); return m[1] + ' ' + m[3] + ' $' + kmb(n, n >= 1e6 ? 1 : 0); }
+    return briefRest(t);
+  };
+  const briefRest = t => t.replace(/ @ \d*?(\d{1,3})\.\d+$/, ' $1').replace(' ABSORBED ', ' ABS. ')
     .replace(/^Listening\..*/, 'Listening').replace(/^Paused\..*/, 'Paused').replace(/^Open Trades to listen$/, 'Open Trades');
   function status(text) { $('sqStatus').textContent = barStatus.title = text; barStatus.textContent = brief(text); }
   function setLive(on) { box.classList.toggle('live', on); bar.classList.toggle('live', on); }
@@ -1142,7 +1113,9 @@
     } else if (bar.isConnected) bar.remove();
     if (!v && bootWait > 0) bootWait--;
     // not in the card: a floating panel on the trade page (after giving Vest a moment to draw its card), nothing elsewhere
-    box.classList.toggle('away', cfg.dock && !v && (bootWait > 0 || !/^\/trade(\/|$)/.test(location.pathname)));
+    // and never on top of one of Vest's own pop-up windows, such as the purchase window
+    const pop = Array.from(document.querySelectorAll('[role="dialog"]')).some(d => d.getClientRects().length > 0);
+    box.classList.toggle('away', pop || (cfg.dock && !v && (bootWait > 0 || !/^\/trade(\/|$)/.test(location.pathname))));
     box.classList.toggle('skin', !!cfg.dock);
     if (!!v !== docked) {
       docked = !!v;
@@ -1165,6 +1138,139 @@
     else if (v) place(v.card.getBoundingClientRect().left - box.offsetWidth - 8, bar.getBoundingClientRect().top);
   }
   bar.querySelector('#sqBarGear').onclick = () => openPanel(!cfg.open);
+
+  // ---------- the discount code at Vest's checkout ----------
+  // TapeSquawk for Vest is free, and its Vest code pays for the work. When Vest shows a discount code box, one
+  // line under the box offers the code. Nothing is typed, changed or sent unless the trader clicks, a code that
+  // is already in the box is never replaced, and Settings turns the line off. The code and its wording come
+  // from the Vest entry in DEALS at the top of this file.
+  const OFFER = DEALS.find(d => /vestmarkets\.com/.test(d.link)) || null;
+  let offerHost = null, offerFor = null, offerHidden = false, offerSaid = '', lastInputs = '';
+  css.textContent +=
+    '#sqCodeLine{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:block}' +
+    '#sqCodeLine>div{position:absolute;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 10px;' +
+    'background:#18181b;color:#f0f0f1;border:1px solid rgba(255,255,255,.14);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);' +
+    'font:12px/1.35 Inter,"Segoe UI",Arial,sans-serif;pointer-events:auto;text-align:left}' +
+    '#sqCodeLine p{flex:1 1 100%;margin:0}' +
+    '#sqCodeLine p small{display:block;margin-top:2px;font-size:11px;color:#9a9aa2}' +
+    '#sqCodeLine button{flex:none;height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:transparent;' +
+    'color:#f0f0f1;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}' +
+    '#sqCodeLine button.go{background:#ffd60a;border-color:#ffd60a;color:#000}' +
+    '#sqCodeLine button.link{margin-left:auto;height:auto;padding:0 2px;border:0;color:#9a9aa2;font-weight:400;text-decoration:underline}';
+
+  // a discount code box: told by its label words, or by the styling Vest gives these boxes
+  const isCodeBox = el => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && /^(text|search|)$/.test(el.type) &&
+    !box.contains(el) && el.getClientRects().length > 0 &&
+    (/discount|promo|coupon/i.test([el.placeholder, el.getAttribute('aria-label'), el.name, el.id].join(' ')) ||
+      /not-placeholder-shown:uppercase/.test(el.className));
+  // what the boxes on a page are, for the report. Never what is typed in them
+  const describeInputs = scope => Array.from(scope.querySelectorAll('input')).filter(el => !box.contains(el) && el.getClientRects().length > 0)
+    .slice(0, 12).map(el => '<input type=' + el.type + ' placeholder=' + JSON.stringify(el.placeholder) + ' label=' + JSON.stringify(el.getAttribute('aria-label') || '') +
+      ' class=' + JSON.stringify(String(el.className).slice(0, 140)) + (el.readOnly ? ' read-only' : '') + (isCodeBox(el) ? ' CODE BOX' : '') + '>').join('\n');
+
+  function closeOffer() {
+    if (offerHost) offerHost.remove();
+    offerHost = offerFor = null;
+  }
+
+  // once a second: show, move or remove the line
+  function offerCheck() {
+    const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find(d => d.getClientRects().length > 0);
+    const seen = dlg && describeInputs(dlg);
+    if (seen) lastInputs = seen;
+    const all = OFFER && cfg.offer ? Array.from(document.querySelectorAll('input')).filter(isCodeBox) : [];
+    const el = all.find(x => x.closest('[role="dialog"]')) || all[0] || null; // Vest's purchase window first
+    if (!el) { offerHidden = false; offerSaid = ''; closeOffer(); return; } // no code box left: that checkout is over
+    if (offerHidden || (!offerSaid && el.value.trim().toUpperCase() === OFFER.code)) { closeOffer(); return; }
+    const home = el.closest('[role="dialog"]') || document.body;
+    if (!offerHost || offerFor !== el || offerHost.parentNode !== home || offerHost.dataset.said !== offerSaid) drawOffer(el, home);
+    placeOffer();
+  }
+
+  function drawOffer(el, home) {
+    closeOffer();
+    offerFor = el;
+    offerHost = document.createElement('div');
+    offerHost.id = 'sqCodeLine';
+    offerHost.dataset.said = offerSaid;
+    // presses stay inside the line, so Vest's purchase window does not read them as its own
+    ['pointerdown', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup', 'keypress', 'focusin', 'focusout'].forEach(t =>
+      offerHost.addEventListener(t, e => e.stopPropagation()));
+    const card = document.createElement('div');
+    card.setAttribute('role', 'status');
+    // every button is type="button": inside Vest's form a plain button would submit the form
+    const b = (text, cls, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; if (cls) x.className = cls; x.onclick = fn; return x; };
+    const p = document.createElement('p');
+    if (offerSaid) {
+      p.textContent = offerSaid;
+      card.append(p, b('OK', '', () => { offerHidden = true; offerCheck(); }));
+    } else {
+      const strong = document.createElement('b');
+      strong.textContent = 'TapeSquawk is free. ';
+      const fine = document.createElement('small');
+      fine.textContent = 'Affiliate code: TapeSquawk earns a commission when it is used. Nothing changes unless you click.';
+      p.append(strong, 'Code ' + OFFER.code + ' supports it: ' + OFFER.line.replace(/ with the code below\.?$/, '.'), fine);
+      card.append(p,
+        b('Use ' + OFFER.code, 'go', useOffer),
+        b('Not now', '', () => { offerHidden = true; offerCheck(); }),
+        b('Don\u2019t show again', 'link', () => { cfg.offer = false; save(); syncs.forEach(f => f()); closeOffer(); status('Code line off. Settings brings it back.'); }));
+    }
+    offerHost.appendChild(card);
+    home.appendChild(offerHost);
+  }
+
+  function placeOffer() {
+    if (!offerHost || !offerFor || !offerFor.isConnected) return;
+    const card = offerHost.firstChild, H = offerHost.getBoundingClientRect(), r = offerFor.getBoundingClientRect();
+    const home = offerHost.parentNode, win = home !== document.body ? home.getBoundingClientRect() : null;
+    const cs = win ? getComputedStyle(home) : null;
+    const w = Math.min(430, Math.max(240, (win ? Math.max(win.width, 300) : H.width) - 16));
+    card.style.width = w + 'px';
+    const h = card.offsetHeight;
+    let left = r.left + r.width / 2 - w / 2, top = null;
+    // In Vest's purchase window the line goes just outside the window, under it or over it, so it can never
+    // cover the price or the Buy button. That only works when the window does not clip what sticks out of it.
+    if (win && cs.overflowX === 'visible' && cs.overflowY === 'visible') {
+      left = win.left + win.width / 2 - w / 2;
+      if (win.bottom + 8 + h <= innerHeight - 4) top = win.bottom + 8;
+      else if (win.top - 8 - h >= 4) top = win.top - 8 - h;
+    }
+    if (top === null) { // on a page, or a window that clips: under the code box, or over it when there is no room under
+      const floor = win ? win.bottom : innerHeight;
+      top = r.bottom + 6;
+      // another tool's line may already sit under the box (the Vest copier's): go under that one
+      const other = document.getElementById('vc-code'), on = other && other.shadowRoot && other.shadowRoot.querySelector('.note');
+      if (on) { const o = on.getBoundingClientRect(); if (o.height && Math.abs(o.top - r.bottom) < 40) top = o.bottom + 6; }
+      if (top + h > floor - 4) top = Math.max((win ? win.top : 0) + 4, r.top - 6 - h);
+      left = Math.min(Math.max(8, left), innerWidth - w - 8);
+    }
+    // the layer's own corner is the starting point: inside Vest's window "fixed" is counted from the window
+    card.style.left = Math.round(left - H.left) + 'px';
+    card.style.top = Math.round(top - H.top) + 'px';
+  }
+  window.addEventListener('resize', placeOffer);
+  window.addEventListener('scroll', placeOffer, true);
+
+  // The one click: the code goes on the clipboard, and into the box only when the box is empty.
+  // It is never applied for the trader: Vest's own button beside the box does that.
+  function useOffer() {
+    const el = offerFor, code = OFFER.code;
+    if (!el || !el.isConnected) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
+    const was = el.value.trim();
+    if (!was) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, code);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      offerSaid = code + ' is in the box. Press Vest\u2019s button beside the box to apply it. Thank you for supporting TapeSquawk.';
+    } else if (was.toUpperCase() === code) {
+      offerSaid = code + ' is already in the box. Thank you for supporting TapeSquawk.';
+    } else {
+      offerSaid = code + ' is copied. The box holds ' + was.slice(0, 24) + ' now and was left alone: paste over it if you would rather use ' + code + '.';
+    }
+    offerCheck();
+    try { offerFor.focus(); } catch (e) {}
+  }
 
   // starts listening as soon as the Trades list is on the page, so there is nothing to pick
   function autoListen() {
@@ -1193,68 +1299,6 @@
 
   // keep typing in the panel away from the trading page's hotkeys
   ['keydown', 'keyup', 'keypress'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
-
-  // ---------- premium ----------
-  // the code is checked here in the browser against its fingerprint; nothing is sent anywhere
-  function checkKey(code) {
-    const norm = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!norm) return Promise.resolve(false);
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('tapesquawk|' + norm)).then(buf =>
-      Array.from(new Uint8Array(buf)).map(x => x.toString(16).padStart(2, '0')).join('') === PREMIUM.hash);
-  }
-
-  function applyPro(v) {
-    pro = !!v;
-    box.classList.toggle('pro', pro);
-    if (pro) $('sqUp').classList.remove('open');
-    else box.querySelectorAll('details.sqPro').forEach(d => { d.open = false; });
-    $('sqKeyMsg').textContent = pro
-      ? 'Premium is active. Thank you for supporting TapeSquawk.'
-      : 'Free version. Premium is a one-time ' + PREMIUM.price + ' and unlocks everything marked PREMIUM.';
-    $('sqKeyRow').style.display = $('sqKeyBuy').style.display = pro ? 'none' : '';
-    $('sqKeyOff').style.display = pro ? '' : 'none';
-    drawDelta();
-    keepOnScreen();
-  }
-
-  function upsell() {
-    const up = $('sqUp');
-    $('sqBody').style.display = 'grid';
-    up.classList.add('open');
-    if (up.scrollIntoView) up.scrollIntoView({ block: 'nearest' });
-    keepOnScreen();
-  }
-
-  // free users: a click on any premium control shows the offer instead of doing anything
-  box.addEventListener('click', e => {
-    if (pro || !e.target.closest) return;
-    const lock = e.target.closest('.sqPro');
-    if (!lock || !box.contains(lock)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    upsell();
-  }, true);
-
-  $('sqUpClose').onclick = () => { $('sqUp').classList.remove('open'); keepOnScreen(); };
-  $('sqUpCode').onclick = () => {
-    $('sqUp').classList.remove('open');
-    $('sqSet').classList.add('open');
-    keepOnScreen();
-    $('sqKey').focus();
-  };
-  $('sqKeyGo').onclick = () => {
-    const code = $('sqKey').value;
-    checkKey(code).then(ok => {
-      if (!ok) { status('That code is not valid. Check it and try again.'); return; }
-      cfg.key = code.trim();
-      save();
-      $('sqKey').value = '';
-      applyPro(true);
-      status('Premium unlocked. Thank you!');
-    }).catch(() => status('Could not check the code in this browser.'));
-  };
-  $('sqKey').onkeydown = e => { if (e.key === 'Enter') $('sqKeyGo').click(); };
-  $('sqKeyOff').onclick = () => { cfg.key = ''; save(); applyPro(false); status('Premium code removed'); };
 
   // ---------- prop firm discounts ----------
   if ($('sqDeals')) $('sqDeals').addEventListener('toggle', keepOnScreen);
@@ -1322,8 +1366,8 @@
   // sound theme list
   const themeSel = $('sqTheme');
   Object.keys(THEMES).forEach(k => themeSel.appendChild(new Option(THEMES[k].name, k)));
-  themeSel.appendChild(new Option('My synth (Premium)', 'mine'));
-  themeSel.appendChild(new Option('Custom files (Premium)', 'custom'));
+  themeSel.appendChild(new Option('My synth', 'mine'));
+  themeSel.appendChild(new Option('Custom files', 'custom'));
 
   function sampleTape() {
     audio();
@@ -1333,7 +1377,7 @@
   }
   bind('sqOn', () => cfg.on, v => { cfg.on = v; });
   bind('sqVoice', () => cfg.voice, v => { cfg.voice = v; });
-  bind('sqTheme', () => cfg.theme, v => { if (!pro && (v === 'mine' || v === 'custom')) { upsell(); return; } cfg.theme = v; sampleTape(); });
+  bind('sqTheme', () => cfg.theme, v => { cfg.theme = v; sampleTape(); });
   bind('sqVol', () => cfg.vol, v => { cfg.vol = +v; });
   bind('sqSynType', () => cfg.synth.type, v => { cfg.synth.type = v; sampleTape(); });
   bind('sqSynBuy', () => cfg.synth.buy, v => { cfg.synth.buy = atLeast(100, v, 1100); });
@@ -1370,6 +1414,7 @@
   bind('sqRearmPts', () => cfg.rearmPts, v => { cfg.rearmPts = atLeast(0, v, 10); });
   bind('sqNear', () => cfg.nearPts, v => { cfg.nearPts = atLeast(0, v, 0); nearSet.clear(); });
   bind('sqDock', () => cfg.dock, v => { cfg.dock = v; bootWait = 0; dockCheck(); });
+  bind('sqOffer', () => cfg.offer, v => { cfg.offer = v; offerHidden = false; offerCheck(); });
   bind('sqAuto', () => cfg.auto, v => { cfg.auto = v; if (!v && !root) status('Press Pick tape'); });
 
   // which session callouts are on
@@ -1691,16 +1736,19 @@
   }
 
   $('sqCheck').onclick = () => {
-    if (!root) { status('Pick the tape first, then press Tape check report.'); return; }
-    const rows = readRows(root);
-    const out = ['TapeSquawk for Vest ' + VERSION + ' tape check on ' + location.host + location.pathname,
-      'list ' + nameOf(root) + ' in ' + nameOf(root.parentElement) + ', rows read ' + rows.length + ', newest on ' + (newestOnTop ? 'top' : 'bottom')];
-    rows.slice(0, 10).forEach(r => {
-      const c = getComputedStyle(r.el).color, k = colorSide(c);
-      out.push(r.key + ' -> price ' + r.price + ', size ' + r.size + (r.usd ? '' : ' (not dollars)') +
-        ', ' + (k > 0 ? 'BUY' : k < 0 ? 'SELL' : 'no side') + ' from ' + c);
-    });
-    if (rows[0]) around(rows[0].el, out);
+    const out = ['TapeSquawk for Vest ' + VERSION + ' check on ' + location.host + location.pathname];
+    if (root) {
+      const rows = readRows(root);
+      out.push('list ' + nameOf(root) + ' in ' + nameOf(root.parentElement) + ', rows read ' + rows.length + ', newest on ' + (newestOnTop ? 'top' : 'bottom'));
+      rows.slice(0, 10).forEach(r => {
+        const c = getComputedStyle(r.el).color, k = colorSide(c);
+        out.push(r.key + ' -> price ' + r.price + ', size ' + r.size + (r.usd ? '' : ' (not dollars)') +
+          ', ' + (k > 0 ? 'BUY' : k < 0 ? 'SELL' : 'no side') + ' from ' + c);
+      });
+      if (rows[0]) around(rows[0].el, out);
+    } else out.push('not listening: no Trades list picked');
+    out.push('', 'boxes on this page (what they are, never what is typed in them):', describeInputs(document.body) || 'none',
+      '', 'boxes in the last pop-up window seen:', lastInputs || 'none seen');
     showReport(out.join('\n'));
   };
 
@@ -1750,10 +1798,6 @@
       attach(el);
     }, true);
   });
-
-  // free until a saved code checks out
-  applyPro(false);
-  checkKey(cfg.key).then(ok => { if (ok) applyPro(true); }).catch(() => {});
 
   // load saved sound files, then start the clock for session callouts
   drawSlots();
