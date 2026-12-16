@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.2
+// @version      0.3
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -49,7 +49,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '0.2';
+  const VERSION = '0.3';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -75,15 +75,15 @@
 
   // ---------- settings ----------
   const DEF = {
-    on: true, voice: true, sayPrice: true, step: 10, min: 10000, big: 100000, vol: 0.2, rate: 1.5,
+    on: true, voice: true, sayPrice: true, step: 10, min: 25000, big: 250000, vol: 0.2, rate: 1.5,
     voiceName: '', buyVoice: '', sellVoice: '', buyPitch: 1, sellPitch: 1, sayWord: true,
     words: { buy: 'Buy', sell: 'Sell', sweep: 'sweep', alert: 'Alert' },
     theme: 'classic', synth: { type: 'sine', buy: 1100, sell: 330, ms: 50 },
-    sweeps: true, sweepMin: 150000, sweepMs: 1000, speed: true, fastMult: 3,
+    sweeps: true, sweepMin: 250000, sweepMs: 1000, speed: true, fastMult: 3,
     absorb: true, absMin: 250000, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
-    alerts: [], pos: null, myPreset: null, key: '', dock: true, auto: true, open: false
+    alerts: [], pos: null, myPreset: null, key: '', dock: true, auto: true, open: false, v: 3
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -91,6 +91,11 @@
   cfg.synth = Object.assign({}, DEF.synth, cfg.synth);
   cfg.evOff = cfg.evOff || {};
   cfg.alerts = (Array.isArray(cfg.alerts) ? cfg.alerts : []).filter(a => a && a.p > 0);
+  // settings saved by the first test builds: move the three sizes to the values chosen from a real Vest tape, once
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (old && !(old.v >= 3)) { cfg.min = DEF.min; cfg.big = DEF.big; cfg.sweepMin = DEF.sweepMin; cfg.v = 3; }
+  } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
 
   // levels seen on the tape while the script is running, kept per trade date
@@ -193,7 +198,7 @@
     const a = audio();
     const big = size >= cfg.big;
     const t = Math.max(a.currentTime, nextAt);
-    if (!big && t - a.currentTime > 0.4) return; // never lag behind the tape
+    if (t - a.currentTime > (big ? 0.6 : 0.4)) return; // never lag behind the tape
     const level = big ? cfg.vol : cfg.vol * Math.min(1, 0.5 + 0.5 * size / cfg.big);
     const buf = customBuf(side, big);
     if (buf) {
@@ -213,6 +218,7 @@
   function sweepSound(side) {
     const a = audio();
     const t = Math.max(a.currentTime, nextAt);
+    if (t - a.currentTime > 0.8) return; // never lag behind the tape
     if (cfg.theme === 'custom' && bufs.sweep) { nextAt = t + playBuf(bufs.sweep, t, cfg.vol, 1.5); return; }
     const osc = a.createOscillator();
     const g = a.createGain();
@@ -270,10 +276,14 @@
     status('Near ' + a.p.toFixed(2));
   }
 
-  // side picks the buy or sell voice and pitch; no side uses the main voice
+  // side picks the buy or sell voice and pitch; no side uses the main voice.
+  // A call is never cut off mid-word by the next one: while one is spoken, only the newest call waits its turn,
+  // so on a fast tape some calls are skipped but every call you hear is whole. Urgent ones (alerts) still cut in.
+  let talkId = 0, talking = false, talkT = 0, waiting = null;
   function say(text, urgent, side) {
     if (!cfg.voice) return;
-    if (urgent || speechSynthesis.pending) speechSynthesis.cancel();
+    if (urgent) { waiting = null; speechSynthesis.cancel(); }
+    else if (talking) { waiting = { text, side, at: Date.now() }; return; }
     const u = new SpeechSynthesisUtterance(text);
     u.rate = cfg.rate;
     u.pitch = !pro ? 1 : side > 0 ? cfg.buyPitch : side < 0 ? cfg.sellPitch : 1;
@@ -281,6 +291,19 @@
     const name = (pro && side > 0 && cfg.buyVoice) || (pro && side < 0 && cfg.sellVoice) || cfg.voiceName;
     const v = name && speechSynthesis.getVoices().find(x => x.name === name);
     if (v) u.voice = v;
+    const id = ++talkId;
+    const done = () => {
+      if (id !== talkId) return; // an older call that was cut off
+      clearTimeout(talkT);
+      talking = false;
+      const w = waiting;
+      waiting = null;
+      if (w && !muted && Date.now() - w.at < 2500) say(w.text, false, w.side);
+    };
+    u.onend = u.onerror = done;
+    talking = true;
+    clearTimeout(talkT);
+    talkT = setTimeout(done, 6000); // some browsers never report the end of a call
     speechSynthesis.speak(u);
   }
 
@@ -705,7 +728,7 @@
     const total = b.rows.reduce((s, r) => s + r.size, 0);
     const last = b.rows[b.rows.length - 1];
     const word = (b.side > 0 ? wd('buy') : wd('sell')).toUpperCase();
-    if (pro && cfg.sweeps && b.rows.length > 1 && total >= cfg.sweepMin) {
+    if (cfg.sweeps && b.rows.length > 1 && total >= cfg.sweepMin) {
       const sweep = new Set(b.rows.map(r => r.price)).size > 1; // several price levels taken
       if (sweep) sweepSound(b.side); else beep(b.side, cfg.big);
       say(phrase(b.side, total, last.price, sweep ? ' ' + wd('sweep') : ''), false, b.side);
@@ -859,10 +882,12 @@
       hRng('sqSellPitch', 'Sell pitch', 0.5, 1.8, 0.1) +
       '<div class="sqSub">Your wording</div>' +
       hTxt('sqWBuy', 'Buy') + hTxt('sqWSell', 'Sell') + hTxt('sqWSweep', 'Sweep') + hTxt('sqWAlert', 'Alert') + '</div>') +
-    hGrp('Sweeps and tape speed',
+    hGrp('Sweeps',
+      '<div class="sqSub">A run through several prices on one side is called once, at its full size.</div>' +
       hChk('sqSweeps', 'Group sweeps into one call') +
       hMon('sqSweepMin', 'Sweep min size ($)') +
-      hNum('sqSweepMs', 'Group window (ms)', 'min="100" max="5000"') +
+      hNum('sqSweepMs', 'Group window (ms)', 'min="100" max="5000"')) +
+    hGrp('Tape speed',
       hChk('sqSpeed', 'Tape fast / quiet calls') +
       hNum('sqFastMult', 'Fast = times normal', 'min="1.5" step="0.5"'), '', true) +
     hGrp('Absorption and delta',
@@ -931,7 +956,7 @@
     '<button id="sqArm" class="sqPro">Arm session levels</button>' +
     '<div id="sqAlerts"></div>' +
     '<div id="sqUp"><b>Premium feature</b>' +
-    '<span>A one-time ' + PREMIUM.price + ' unlocks sweep, absorption and delta calls, session callouts and levels, ' +
+    '<span>A one-time ' + PREMIUM.price + ' unlocks absorption, delta and tape speed calls, session callouts and levels, ' +
     'your own sounds, voices and wording, and presets.</span>' +
     '<div class="sqRow"><a class="sqBtn" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium</a>' +
     '<button id="sqUpCode">I have a code</button></div>' +
@@ -1361,8 +1386,8 @@
 
   // presets change how it behaves, not how it sounds
   const PRESETS = {
-    scalper: { label: 'Scalper', on: true, min: 5000, big: 50000, step: 5, sweeps: true, sweepMin: 100000, speed: true, absorb: true, delta: true },
-    calm:    { label: 'Calm', on: true, min: 50000, big: 250000, step: 25, sweeps: true, sweepMin: 500000, speed: false, absorb: true, delta: false },
+    scalper: { label: 'Scalper', on: true, min: 10000, big: 100000, step: 5, sweeps: true, sweepMin: 150000, speed: true, absorb: true, delta: true },
+    calm:    { label: 'Calm', on: true, min: 100000, big: 500000, step: 25, sweeps: true, sweepMin: 500000, speed: false, absorb: true, delta: false },
     alerts:  { label: 'Alerts only', on: false, step: 0, sweeps: false, speed: false, absorb: false, delta: false }
   };
   const PRESET_KEYS = ['on', 'min', 'big', 'step', 'sweeps', 'sweepMin', 'speed', 'sessions', 'sayPrice', 'absorb', 'delta'];
@@ -1418,7 +1443,7 @@
     $('sqMute').innerHTML = bar.querySelector('#sqBarMute').innerHTML = muted ? I_MUTE : I_SPK;
     box.classList.toggle('muted', muted);
     bar.classList.toggle('muted', muted);
-    if (muted) speechSynthesis.cancel();
+    if (muted) { waiting = null; speechSynthesis.cancel(); }
     status(muted ? 'Muted. Price alerts still sound.' : 'Unmuted');
   }
   $('sqMute').onclick = bar.querySelector('#sqBarMute').onclick = toggleMute;
