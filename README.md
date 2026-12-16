@@ -87,6 +87,7 @@ Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapes
 ## Support
 
 - How to use it: read the [tutorial](TUTORIAL.md).
+- Tutorials, updates and discounts by email: [sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
 - Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X and [@tapesquawk](https://www.tiktok.com/@tapesquawk) on TikTok.
 - Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).

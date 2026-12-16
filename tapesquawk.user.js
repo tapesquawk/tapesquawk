@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.7
+// @version      4.8
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -51,7 +51,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.7';
+  const VERSION = '4.8';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;
@@ -859,6 +859,8 @@
     adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate or NinjaTrader.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
+    '<a href="https://github.com/tapesquawk/tapesquawk/blob/main/TUTORIAL.md" target="_blank" rel="noopener">Tutorial</a> \u00b7 ' +
+    '<a href="https://forms.gle/Kef6KLPM1ohk3DDF6" target="_blank" rel="noopener">Get updates by email</a><br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
     '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener">X</a> \u00b7 ' +
     '<a href="https://www.tiktok.com/@tapesquawk" target="_blank" rel="noopener">TikTok</a> \u00b7 ' +

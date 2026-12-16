@@ -251,6 +251,8 @@ These are affiliate links. TapeSquawk may earn a commission if you sign up throu
 
 Still stuck? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues) or email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 
+Want new tutorials, updates and discounts by email? [Sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
+
 ---
 
 TapeSquawk is a sound tool only. It is read-only, it never places orders, and it does not give trading advice. Check your prop firm's rules before using it. Trading futures involves risk of loss.
