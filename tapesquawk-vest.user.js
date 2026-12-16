@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.4
+// @version      0.8
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Free. It never places, changes or cancels orders.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -31,17 +31,17 @@
   'use strict';
   if (document.getElementById('sqBox')) return; // never run two boxes
 
-  // ===== PROP FIRM DISCOUNTS: your affiliate offers. Add, change or remove entries only here =====
+  // ===== DISCOUNT: your Vest affiliate offer. Change it only here =====
+  // This script runs on Vest's own trading page, so it shows Vest's offer and no other firm's.
   // firm = name shown, off = the green badge, line = one short sentence, code = promo code, link = your affiliate link
   const DEALS = [
     { firm: 'Vest Markets', off: '2.5% OFF', line: '2.5% off evaluation purchases with the code below.',
-      code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' },
-    { firm: 'Bulenox', off: 'UP TO 89% OFF', line: 'Up to 89% off qualification accounts with the code below.',
-      code: 'TAPESQUAWK', link: 'https://bulenox.com/member/aff/go/bobby992' }
+      code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' }
   ];
-  const CONTACT = 'tapesquawk@gmail.com'; // where firms write to be listed
+  const CONTACT = 'tapesquawk@gmail.com'; // where people write
+  const COFFEE = 'https://buymeacoffee.com/tapesquawk'; // the other way to support the app
 
-  const VERSION = '0.4';
+  const VERSION = '0.8';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -75,7 +75,7 @@
     absorb: true, absMin: 250000, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
-    alerts: [], pos: null, myPreset: null, offer: true, dock: true, auto: true, open: false, v: 3
+    alerts: [], pos: null, myPreset: null, offer: true, line2: true, dock: true, auto: true, open: false, v: 3
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -900,8 +900,9 @@
       hNum('sqRearmPts', 'Moves away by (points)', 'min="0" step="0.25"') +
       hNum('sqNear', 'Heads-up within (points, 0 = off)', 'min="0" step="0.25"'), '', true) +
     hChk('sqDock', 'Show inside Vest\u2019s Book / Trades card') +
+    hChk('sqLine2', 'Show the discounts and links line under the strip') +
     hChk('sqAuto', 'Listen by itself when the Trades tab is open') +
-    hChk('sqOffer', 'Offer the TapeSquawk discount code at Vest\u2019s checkout') +
+    hChk('sqOffer', 'Show the support card at Vest\u2019s checkout') +
     '<button id="sqCheck">Check report</button>' +
     '<button id="sqReset">Reset panel position</button>';
 
@@ -912,14 +913,14 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const adHtml = !DEALS.length
     ? '<a class="sqAd" href="mailto:' + CONTACT + '?subject=TapeSquawk%20prop%20firm%20listing" target="_blank" rel="noopener">' +
-      '<small>PROP FIRM DISCOUNTS</small><b>Coming soon \u00b7 Run a prop firm? Email us</b></a>'
-    : '<details id="sqDeals"><summary><span>PROP FIRM DISCOUNTS<small>' + DEALS.length + (DEALS.length === 1 ? ' offer' : ' offers') + '</small></span></summary>' +
+      '<small>DISCOUNTS</small><b>Coming soon</b></a>'
+    : '<details id="sqDeals"><summary><span>' + (DEALS.length === 1 ? 'VEST DISCOUNT CODE<small>' + esc(DEALS[0].off.toLowerCase()) : 'DISCOUNTS<small>' + DEALS.length + ' offers') + '</small></span></summary>' +
       DEALS.map(d =>
         '<div class="sqDeal"><div><b>' + esc(d.firm) + '</b><i>' + esc(d.off) + '</i></div>' +
         '<p>' + esc(d.line) + '</p>' +
         '<div><span>Code <button class="sqCode" title="Click to copy">' + esc(d.code) + '</button></span>' +
         '<a href="' + esc(d.link) + '" target="_blank" rel="noopener sponsored">Get deal</a></div></div>').join('') +
-      '<p class="sqFine">Affiliate links. TapeSquawk may earn a commission if you sign up. Offers change, so check the firm\u2019s site.</p></details>';
+      '<p class="sqFine">Affiliate link. TapeSquawk may earn a commission if you use it. Offers change, so check Vest\u2019s site.</p></details>';
 
   box.innerHTML =
     '<div class="sqHead" id="sqHead" title="Drag to move">' +
@@ -946,6 +947,8 @@
     '<div id="sqStatus">Open Trades to listen</div>' +
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
+    '<div class="sqSup"><b>TapeSquawk is free.</b> To help keep it free, use the Vest link or code below when you buy, or ' +
+    '<a href="' + COFFEE + '" target="_blank" rel="noopener">buy me a coffee</a>.</div>' +
     adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Vest Markets.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
@@ -992,6 +995,9 @@
     '#sqBox #sqDelta:empty{display:none}' +
     '#sqBox .sqNote{font-size:8.5px;line-height:1.3;text-align:center;color:#aab4c8}' +
     '#sqBox .sqNote a{color:#ffd60a}' +
+    '#sqBox .sqSup{font-size:10.5px;line-height:1.35;color:#aab4c8}' +
+    '#sqBox .sqSup b{color:#fff}' +
+    '#sqBox .sqSup a{color:#ffd60a}' +
     '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
     '#sqBox details#sqDeals{padding:0;border:1px solid #ffd60a;border-radius:8px;background:#0b142b}' +
     '#sqBox #sqDeals>summary{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;list-style:none;font-size:10px;letter-spacing:.06em}' +
@@ -1041,6 +1047,22 @@
     '<span id="sqBarStatus" title="Open Trades to listen">Open Trades</span>' +
     '<button type="button" id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
     '<button type="button" id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
+  // the line under the strip: the Vest discount code (opens its card in the panel), Buy Me a Coffee, and the X and TikTok pages
+  const bar2 = document.createElement('div');
+  bar2.id = 'sqBar2';
+  bar2.innerHTML = (DEALS.length ? '<button type="button" id="sqBarDeals" title="Vest discount code. Affiliate offer: TapeSquawk may earn a commission.">' +
+    'Vest discount \u203a</button>' : '') + '<span></span>' +
+    '<a href="' + COFFEE + '" target="_blank" rel="noopener" title="TapeSquawk is free. A coffee helps keep it that way.">\u2615 Coffee</a>' +
+    '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener" title="TapeSquawk on X">X</a>' +
+    '<a href="https://www.tiktok.com/@tapesquawk" target="_blank" rel="noopener" title="TapeSquawk on TikTok">TikTok</a>';
+  css.textContent +=
+    '#sqBar2{display:flex;align-items:center;gap:9px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:24px;padding:0 10px;' +
+    'border-bottom:1px solid rgba(128,128,128,.22);font-size:11px;line-height:1;color:inherit;white-space:nowrap;overflow:hidden}' +
+    '#sqBar2 span{flex:1}' +
+    '#sqBar2 button{flex:none;padding:0;border:0;background:transparent;color:#ffd60a;font:inherit;font-weight:600;cursor:pointer}' +
+    '#sqBar2 button b{display:inline-block;min-width:14px;padding:1px 4px;border-radius:7px;background:#ffd60a;color:#000;font-size:9.5px;text-align:center}' +
+    '#sqBar2 a{flex:none;color:inherit;opacity:.7;text-decoration:none}' +
+    '#sqBar2 a:hover,#sqBar2 button:hover{opacity:1;text-decoration:underline}';
   css.textContent +=
     '#sqBar{display:flex;align-items:center;gap:7px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:32px;padding:0 10px;' +
     'border-top:1px solid rgba(128,128,128,.22);border-bottom:1px solid rgba(128,128,128,.22);font-size:12px;line-height:1;color:inherit;' +
@@ -1107,10 +1129,12 @@
     const v = cfg.dock ? vestCard() : null;
     if (v) {
       if (bar.previousElementSibling !== v.list) v.list.after(bar);
+      if (!cfg.line2) bar2.remove();
+      else if (bar.nextElementSibling !== bar2) bar.after(bar2);
       const cs = getComputedStyle(v.card), bg = rgbOf(cs.backgroundColor);
       box.style.setProperty('--sqB', bg && bg[3] ? cs.backgroundColor : '#141917');
       box.style.setProperty('--sqF', cs.color);
-    } else if (bar.isConnected) bar.remove();
+    } else if (bar.isConnected) { bar.remove(); bar2.remove(); }
     if (!v && bootWait > 0) bootWait--;
     // not in the card: a floating panel on the trade page (after giving Vest a moment to draw its card), nothing elsewhere
     // and never on top of one of Vest's own pop-up windows, such as the purchase window
@@ -1138,23 +1162,31 @@
     else if (v) place(v.card.getBoundingClientRect().left - box.offsetWidth - 8, bar.getBoundingClientRect().top);
   }
   bar.querySelector('#sqBarGear').onclick = () => openPanel(!cfg.open);
+  // the discounts button opens the panel at the cards, where the codes, links and the affiliate note are
+  if (bar2.querySelector('#sqBarDeals')) bar2.querySelector('#sqBarDeals').onclick = () => {
+    openPanel(true);
+    const d = $('sqDeals');
+    if (d) { d.open = true; if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); }
+    keepOnScreen();
+  };
 
-  // ---------- the discount code at Vest's checkout ----------
-  // TapeSquawk for Vest is free, and its Vest code pays for the work. When Vest shows a discount code box, one
-  // line under the box offers the code. Nothing is typed, changed or sent unless the trader clicks, a code that
-  // is already in the box is never replaced, and Settings turns the line off. The code and its wording come
-  // from the Vest entry in DEALS at the top of this file.
+  // ---------- the support card at Vest's checkout ----------
+  // TapeSquawk for Vest is free. When Vest shows an empty discount code box, a small card beside the box asks
+  // for support: use the TapeSquawk code, or buy a coffee. Nothing is typed, changed or sent unless the trader
+  // clicks. A box that already holds a code is left alone and gets no card, and Settings turns the card off.
+  // The code and its wording come from the Vest entry in DEALS at the top of this file.
   const OFFER = DEALS.find(d => /vestmarkets\.com/.test(d.link)) || null;
-  let offerHost = null, offerFor = null, offerHidden = false, offerSaid = '', lastInputs = '';
+  let offerHost = null, offerFor = null, offerHidden = false, offerUsed = false, offerKey = '', lastInputs = '';
   css.textContent +=
     '#sqCodeLine{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:block}' +
-    '#sqCodeLine>div{position:absolute;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 10px;' +
+    '#sqCodeLine>div{position:absolute;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;' +
     'background:#18181b;color:#f0f0f1;border:1px solid rgba(255,255,255,.14);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);' +
     'font:12px/1.35 Inter,"Segoe UI",Arial,sans-serif;pointer-events:auto;text-align:left}' +
     '#sqCodeLine p{flex:1 1 100%;margin:0}' +
-    '#sqCodeLine p small{display:block;margin-top:2px;font-size:11px;color:#9a9aa2}' +
-    '#sqCodeLine button{flex:none;height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:transparent;' +
-    'color:#f0f0f1;font:600 12px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}' +
+    '#sqCodeLine p a{color:#ffd60a}' +
+    '#sqCodeLine p small{display:block;margin-top:2px;font-size:10.5px;color:#9a9aa2}' +
+    '#sqCodeLine button{flex:none;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:transparent;' +
+    'color:#f0f0f1;font:600 11.5px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}' +
     '#sqCodeLine button.go{background:#ffd60a;border-color:#ffd60a;color:#000}' +
     '#sqCodeLine button.link{margin-left:auto;height:auto;padding:0 2px;border:0;color:#9a9aa2;font-weight:400;text-decoration:underline}';
 
@@ -1173,76 +1205,100 @@
     offerHost = offerFor = null;
   }
 
-  // once a second: show, move or remove the line
+  // once a second: show, move or remove the card
   function offerCheck() {
     const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find(d => d.getClientRects().length > 0);
     const seen = dlg && describeInputs(dlg);
     if (seen) lastInputs = seen;
     const all = OFFER && cfg.offer ? Array.from(document.querySelectorAll('input')).filter(isCodeBox) : [];
     const el = all.find(x => x.closest('[role="dialog"]')) || all[0] || null; // Vest's purchase window first
-    if (!el) { offerHidden = false; offerSaid = ''; closeOffer(); return; } // no code box left: that checkout is over
-    if (offerHidden || (!offerSaid && el.value.trim().toUpperCase() === OFFER.code)) { closeOffer(); return; }
+    if (!el) { offerHidden = offerUsed = false; closeOffer(); return; } // no code box left: that checkout is over
+    // the ask is made only at an empty box: somebody who already has a code keeps it, and is not asked to give it up
+    const state = offerUsed ? 'thanks' : el.value.trim() ? '' : 'ask';
+    if (offerHidden || !state) { closeOffer(); return; }
     const home = el.closest('[role="dialog"]') || document.body;
-    if (!offerHost || offerFor !== el || offerHost.parentNode !== home || offerHost.dataset.said !== offerSaid) drawOffer(el, home);
+    if (!offerHost || offerFor !== el || offerHost.parentNode !== home || offerKey !== state) drawOffer(el, home, state);
     placeOffer();
   }
 
-  function drawOffer(el, home) {
+  function drawOffer(el, home, state) {
     closeOffer();
     offerFor = el;
+    offerKey = state;
     offerHost = document.createElement('div');
     offerHost.id = 'sqCodeLine';
-    offerHost.dataset.said = offerSaid;
-    // presses stay inside the line, so Vest's purchase window does not read them as its own
+    // presses stay inside the card, so Vest's purchase window does not read them as its own
     ['pointerdown', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup', 'keypress', 'focusin', 'focusout'].forEach(t =>
       offerHost.addEventListener(t, e => e.stopPropagation()));
     const card = document.createElement('div');
     card.setAttribute('role', 'status');
     // every button is type="button": inside Vest's form a plain button would submit the form
     const b = (text, cls, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; if (cls) x.className = cls; x.onclick = fn; return x; };
-    const p = document.createElement('p');
-    if (offerSaid) {
-      p.textContent = offerSaid;
-      card.append(p, b('OK', '', () => { offerHidden = true; offerCheck(); }));
+    const hide = () => { offerHidden = true; offerCheck(); };
+    const p = document.createElement('p'), strong = document.createElement('b'), fine = document.createElement('small');
+    const coffee = document.createElement('a');
+    coffee.href = COFFEE; coffee.target = '_blank'; coffee.rel = 'noopener'; coffee.textContent = 'buy me a coffee';
+    if (state === 'thanks') {
+      strong.textContent = OFFER.code + ' is in the box. ';
+      fine.textContent = 'Check that Vest shows its discount beside the box before you buy.';
+      p.append(strong, 'Thank you for supporting TapeSquawk.', fine);
+      card.append(p, b('OK', '', hide));
     } else {
-      const strong = document.createElement('b');
       strong.textContent = 'TapeSquawk is free. ';
-      const fine = document.createElement('small');
       fine.textContent = 'Affiliate code: TapeSquawk earns a commission when it is used. Nothing changes unless you click.';
-      p.append(strong, 'Code ' + OFFER.code + ' supports it: ' + OFFER.line.replace(/ with the code below\.?$/, '.'), fine);
-      card.append(p,
-        b('Use ' + OFFER.code, 'go', useOffer),
-        b('Not now', '', () => { offerHidden = true; offerCheck(); }),
-        b('Don\u2019t show again', 'link', () => { cfg.offer = false; save(); syncs.forEach(f => f()); closeOffer(); status('Code line off. Settings brings it back.'); }));
+      p.append(strong, 'To help keep it free, use code ' + OFFER.code + ' (' + OFFER.line.replace(/ with the code below\.?$/, '') + '), or ', coffee, '.', fine);
+      card.append(p, b('Use ' + OFFER.code, 'go', useOffer), b('Not now', '', hide),
+        b('Don\u2019t show again', 'link', () => { cfg.offer = false; save(); syncs.forEach(f => f()); closeOffer(); status('Support card off. Settings brings it back.'); }));
     }
     offerHost.appendChild(card);
     home.appendChild(offerHost);
   }
 
+  // Where the card goes. In the free space beside the code box when there is some, so it covers nothing of Vest's:
+  // to the right of the box and its labels, or to the left. Failing that: just outside a window that does not clip,
+  // and last of all right under the box, or over it.
   function placeOffer() {
     if (!offerHost || !offerFor || !offerFor.isConnected) return;
     const card = offerHost.firstChild, H = offerHost.getBoundingClientRect(), r = offerFor.getBoundingClientRect();
     const home = offerHost.parentNode, win = home !== document.body ? home.getBoundingClientRect() : null;
-    const cs = win ? getComputedStyle(home) : null;
-    const w = Math.min(430, Math.max(240, (win ? Math.max(win.width, 300) : H.width) - 16));
-    card.style.width = w + 'px';
-    const h = card.offsetHeight;
-    let left = r.left + r.width / 2 - w / 2, top = null;
-    // In Vest's purchase window the line goes just outside the window, under it or over it, so it can never
-    // cover the price or the Buy button. That only works when the window does not clip what sticks out of it.
-    if (win && cs.overflowX === 'visible' && cs.overflowY === 'visible') {
-      left = win.left + win.width / 2 - w / 2;
-      if (win.bottom + 8 + h <= innerHeight - 4) top = win.bottom + 8;
-      else if (win.top - 8 - h >= 4) top = win.top - 8 - h;
+    const edge = win || { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth };
+    // the row the box sits in, and how far its own words reach on each side ("Enter Discount Code", "5-10% Discount")
+    let row = offerFor.parentElement;
+    while (row && row.parentElement && row.parentElement !== home && row.parentElement.getBoundingClientRect().height <= r.height + 28) row = row.parentElement;
+    let L = r.left, R = r.right;
+    if (row) {
+      Array.from(row.querySelectorAll('*')).concat(row).forEach(x => {
+        if (x.children.length || x === offerHost || offerHost.contains(x)) return;
+        const q = x.getBoundingClientRect();
+        if (q.width && q.height && q.bottom > r.top - 4 && q.top < r.bottom + 4) { L = Math.min(L, q.left); R = Math.max(R, q.right); }
+      });
     }
-    if (top === null) { // on a page, or a window that clips: under the code box, or over it when there is no room under
-      const floor = win ? win.bottom : innerHeight;
-      top = r.bottom + 6;
-      // another tool's line may already sit under the box (the Vest copier's): go under that one
-      const other = document.getElementById('vc-code'), on = other && other.shadowRoot && other.shadowRoot.querySelector('.note');
-      if (on) { const o = on.getBoundingClientRect(); if (o.height && Math.abs(o.top - r.bottom) < 40) top = o.bottom + 6; }
-      if (top + h > floor - 4) top = Math.max((win ? win.top : 0) + 4, r.top - 6 - h);
-      left = Math.min(Math.max(8, left), innerWidth - w - 8);
+    const roomR = edge.right - 16 - (R + 14), roomL = (L - 14) - (edge.left + 16);
+    let left = null, top = null, w = 0;
+    if (Math.max(roomR, roomL) >= 270) { // beside the box
+      w = Math.min(400, Math.max(roomR, roomL));
+      card.style.width = w + 'px';
+      left = roomR >= roomL || roomR >= 270 ? R + 14 : L - 14 - w;
+      top = Math.min(r.top - 6, edge.bottom - 8 - card.offsetHeight);
+      top = Math.max(top, edge.top + 8);
+    } else {
+      w = Math.min(430, Math.max(240, edge.width - 16));
+      card.style.width = w + 'px';
+      const h = card.offsetHeight, cs = win ? getComputedStyle(home) : null;
+      left = r.left + r.width / 2 - w / 2;
+      if (win && cs.overflowX === 'visible' && cs.overflowY === 'visible') { // just outside the window
+        left = win.left + win.width / 2 - w / 2;
+        if (win.bottom + 8 + h <= innerHeight - 4) top = win.bottom + 8;
+        else if (win.top - 8 - h >= 4) top = win.top - 8 - h;
+      }
+      if (top === null) { // under the box, or over it when there is no room under
+        top = r.bottom + 6;
+        // another tool's line may already sit under the box (the Vest copier's): go under that one
+        const other = document.getElementById('vc-code'), on = other && other.shadowRoot && other.shadowRoot.querySelector('.note');
+        if (on) { const o = on.getBoundingClientRect(); if (o.height && Math.abs(o.top - r.bottom) < 40) top = o.bottom + 6; }
+        if (top + h > edge.bottom - 4) top = Math.max(edge.top + 4, r.top - 6 - h);
+        left = Math.min(Math.max(edge.left + 8, left), edge.right - w - 8);
+      }
     }
     // the layer's own corner is the starting point: inside Vest's window "fixed" is counted from the window
     card.style.left = Math.round(left - H.left) + 'px';
@@ -1251,25 +1307,20 @@
   window.addEventListener('resize', placeOffer);
   window.addEventListener('scroll', placeOffer, true);
 
-  // The one click: the code goes on the clipboard, and into the box only when the box is empty.
-  // It is never applied for the trader: Vest's own button beside the box does that.
+  // The one click: the code goes on the clipboard and into the empty box.
+  // Nothing is ever bought, applied or submitted for the trader.
   function useOffer() {
     const el = offerFor, code = OFFER.code;
     if (!el || !el.isConnected) return;
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
-    const was = el.value.trim();
-    if (!was) {
+    if (!el.value.trim()) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, code);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
-      offerSaid = code + ' is in the box. Press Vest\u2019s button beside the box to apply it. Thank you for supporting TapeSquawk.';
-    } else if (was.toUpperCase() === code) {
-      offerSaid = code + ' is already in the box. Thank you for supporting TapeSquawk.';
-    } else {
-      offerSaid = code + ' is copied. The box holds ' + was.slice(0, 24) + ' now and was left alone: paste over it if you would rather use ' + code + '.';
+      offerUsed = true;
     }
     offerCheck();
-    try { offerFor.focus(); } catch (e) {}
+    try { el.focus(); } catch (e) {}
   }
 
   // starts listening as soon as the Trades list is on the page, so there is nothing to pick
@@ -1414,6 +1465,7 @@
   bind('sqRearmPts', () => cfg.rearmPts, v => { cfg.rearmPts = atLeast(0, v, 10); });
   bind('sqNear', () => cfg.nearPts, v => { cfg.nearPts = atLeast(0, v, 0); nearSet.clear(); });
   bind('sqDock', () => cfg.dock, v => { cfg.dock = v; bootWait = 0; dockCheck(); });
+  bind('sqLine2', () => cfg.line2, v => { cfg.line2 = v; dockCheck(); });
   bind('sqOffer', () => cfg.offer, v => { cfg.offer = v; offerHidden = false; offerCheck(); });
   bind('sqAuto', () => cfg.auto, v => { cfg.auto = v; if (!v && !root) status('Press Pick tape'); });
 
@@ -1770,7 +1822,7 @@
   // while picking, keep the click away from the trading page
   ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(type => {
     window.addEventListener(type, e => {
-      if (!picking || box.contains(e.target) || bar.contains(e.target)) return;
+      if (!picking || box.contains(e.target) || bar.contains(e.target) || bar2.contains(e.target)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (type !== 'click') return;
