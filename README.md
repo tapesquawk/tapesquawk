@@ -81,6 +81,7 @@ Want to advertise? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subj
 ## Support
 
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
+- Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X.
 - Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 - If it helps your trading, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk), or use the link at the bottom of the panel. It helps me keep it working when the trading sites change things.
 
