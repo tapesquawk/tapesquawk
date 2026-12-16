@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.1
+// @version      0.2
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -49,7 +49,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '0.1';
+  const VERSION = '0.2';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -83,7 +83,7 @@
     absorb: true, absMin: 250000, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
-    alerts: [], pos: null, myPreset: null, key: ''
+    alerts: [], pos: null, myPreset: null, key: '', dock: true, auto: true, open: false
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -106,6 +106,7 @@
   let stamps = [], listenSince = 0, lastFast = 0, lastQuiet = 0, tickN = 0;
   const nearSet = new Set();
   let dTot = 0, dInt = 0, dBucket = null;
+  let pend = [], pendT = 0, pendAt = 0, docked = false, bootWait = 3;
 
   // ---------- sound ----------
   // buy / sell are note sequences, so a theme can be one beep or a little melody
@@ -540,6 +541,8 @@
     try {
       const n = nyNow();
       if (root && !root.isConnected) tapeLost(); // the page rebuilt the Trades list, or the Book tab was opened
+      dockCheck();
+      if (!root && !picking && cfg.auto) autoListen();
       rollDay(n);
       sessionCalls(n);
       speedCheck();
@@ -731,12 +734,31 @@
       stamps.push(now);
       dTot += row.side * row.size;
       dInt += row.side * row.size;
-      if (pro && cfg.absorb) absPrint(row, now);
       trackLevels(row.price, ny);
       checkAlerts(row.price);
+      // Vest lists one large trade as many small rows with the same side, price and second.
+      // They are joined into one print, so it is called once at its full size
+      const last = pend[pend.length - 1];
+      if (last && last.side === row.side && last.price === row.price && last.t === row.t) last.size += row.size;
+      else pend.push({ side: row.side, price: row.price, t: row.t, size: row.size });
     }
-    if (cfg.on && !muted) bursts(fresh).forEach(callBurst);
     priceCall(fresh[fresh.length - 1].price);
+    // the rows of one trade can reach the page a few at a time: wait for 200 ms of quiet, 600 ms at most
+    if (!pendAt) pendAt = now;
+    clearTimeout(pendT);
+    if (now - pendAt >= 600) flush();
+    else pendT = setTimeout(flush, 200);
+  }
+
+  // calls the joined prints
+  function flush() {
+    clearTimeout(pendT);
+    const list = pend, now = Date.now();
+    pend = [];
+    pendAt = 0;
+    if (!list.length) return;
+    if (pro && cfg.absorb) list.forEach(r => absPrint(r, now));
+    if (cfg.on && !muted) bursts(list).forEach(callBurst);
   }
 
   // scan at most every 60 ms so a burst lands in one batch
@@ -752,6 +774,9 @@
     stamps = [];
     clearTimeout(timer);
     timer = 0;
+    clearTimeout(pendT);
+    pend = [];
+    pendAt = 0;
     nearSet.clear();
     lastPrice = lastLevel = lastMark = alertPrev = null;
     absMap.clear();
@@ -759,19 +784,21 @@
     dTot = dInt = 0;
     dBucket = null;
     drawDelta();
-    box.classList.remove('live');
+    setLive(false);
   }
 
-  // warns out loud, even when muted, because price alerts stop working without the tape
+  // The Trades list is gone: on Vest that is usually just the Book tab being opened, so it is quiet.
+  // With a price alert armed it warns out loud, even when muted, because alerts stop working without the tape
   function tapeLost() {
     stop();
-    status('Tape lost. Open the Trades tab, then press Pick tape again.');
+    status(cfg.auto ? 'Paused. Open Trades to listen.' : 'Tape lost. Open the Trades tab, then press Pick tape again.');
+    if (cfg.auto && !cfg.alerts.some(a => a.armed !== false)) return;
     try {
       const t = Math.max(audio().currentTime, nextAt);
       tone(440, 'square', t, 0.15, cfg.vol * 0.7);
       tone(330, 'square', t + 0.18, 0.25, cfg.vol * 0.7);
       nextAt = t + 0.5;
-      setTimeout(() => say('Tape lost', true), 500);
+      setTimeout(() => say(cfg.auto ? 'Tape paused. Price alerts are off.' : 'Tape lost', true), 500);
     } catch (e) {}
   }
 
@@ -860,6 +887,8 @@
       hChk('sqRearm', 'Re-arm after price moves away') +
       hNum('sqRearmPts', 'Moves away by (points)', 'min="0" step="0.25"') +
       hNum('sqNear', 'Heads-up within (points, 0 = off)', 'min="0" step="0.25"'), '', true) +
+    hChk('sqDock', 'Show inside Vest\u2019s Book / Trades card') +
+    hChk('sqAuto', 'Listen by itself when the Trades tab is open') +
     '<button id="sqCheck">Tape check report</button>' +
     '<button id="sqReset">Reset panel position</button>';
 
@@ -907,7 +936,7 @@
     '<div class="sqRow"><a class="sqBtn" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium</a>' +
     '<button id="sqUpCode">I have a code</button></div>' +
     '<button id="sqUpClose">Not now</button></div>' +
-    '<div id="sqStatus">Press Pick tape</div>' +
+    '<div id="sqStatus">Open Trades to listen</div>' +
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
     adHtml +
@@ -1013,11 +1042,129 @@
     '#sqBox .sqSlot button{padding:2px 8px}' +
     '#sqBox .sqLv{display:grid;grid-template-columns:62px 1fr 1fr;gap:4px;align-items:center;margin-top:4px}' +
     '#sqBox .sqLv input{width:100%}';
+  // the strip that sits inside Vest's Book / Trades card: logo, live dot, last call, mute and the panel button
+  const bar = document.createElement('div');
+  bar.id = 'sqBar';
+  bar.innerHTML = '<a title="TapeSquawk" href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">' +
+    LOGO.replace('width="32" height="26"', 'width="20" height="16"') + '</a><b>TapeSquawk</b><i></i>' +
+    '<span id="sqBarStatus" title="Open Trades to listen">Open Trades</span>' +
+    '<button id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
+    '<button id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
+  css.textContent +=
+    '#sqBar{display:flex;align-items:center;gap:7px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:32px;padding:0 10px;' +
+    'border-top:1px solid rgba(128,128,128,.22);border-bottom:1px solid rgba(128,128,128,.22);font-size:12px;line-height:1;color:inherit;' +
+    'white-space:nowrap;overflow:hidden;container-type:inline-size}' +
+    '#sqBar a{display:flex;flex:none}' +
+    '#sqBar b{font-weight:600}' +
+    '@container (max-width:330px){#sqBar b{display:none}}' +
+    '#sqBar i{flex:none;width:7px;height:7px;border-radius:4px;background:#6b7690}' +
+    '#sqBar.live i{background:#2fdc6a}' +
+    '#sqBar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.85;font-variant-numeric:tabular-nums}' +
+    '#sqBar button{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:22px;padding:0;border:0;border-radius:6px;' +
+    'background:transparent;color:inherit;cursor:pointer}' +
+    '#sqBar button:hover,#sqBar button.on{background:rgba(128,128,128,.28)}' +
+    '#sqBar.muted #sqBarMute{color:#e62746}' +
+    // in the card the panel opens from the strip; away from the trade page there is nothing to show
+    '#sqBox.docked:not(.open),#sqBox.away{display:none}' +
+    // "skin": the panel takes the card's own colors and font, so it reads as part of Vest's page
+    '#sqBox.skin{--sqB:#141917;--sqF:#fff;--sqL:rgba(128,128,128,.3);background:var(--sqB);color:var(--sqF);border:1px solid var(--sqL);' +
+    'border-radius:12px;font-family:inherit;box-shadow:0 14px 44px rgba(0,0,0,.55)}' +
+    '#sqBox.skin.muted{border-color:#e62746}' +
+    '#sqBox.skin .sqHead{background:transparent;border-bottom:1px solid var(--sqL)}' +
+    '#sqBox.skin .sqBrand{height:44px;padding:0 2px;background:transparent}' +
+    '#sqBox.skin .sqName{color:var(--sqF)}' +
+    '#sqBox.skin button{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
+    '#sqBox.skin button#sqPick,#sqBox.skin button#sqAlertAdd,#sqBox.skin button#sqKeyGo{background:#fff!important;color:#000!important}' +
+    '#sqBox.skin button#sqArm,#sqBox.skin button.sqCode{background:transparent!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
+    '#sqBox.skin .sqHead button.sqIcon{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important}' +
+    '#sqBox.skin label{color:var(--sqF)!important}' +
+    '#sqBox.skin .sqTog,#sqBox.skin .sqDeal,#sqBox.skin details#sqDeals{border-color:var(--sqL)}' +
+    '#sqBox.skin #sqSet,#sqBox.skin details{border-top-color:var(--sqL)}' +
+    '#sqBox.skin #sqStatus,#sqBox.skin details#sqDeals,#sqBox.skin #sqUp{background:rgba(128,128,128,.13)}' +
+    '#sqBox.skin input[type=number],#sqBox.skin input[type=text],#sqBox.skin .sqF input[type=number],#sqBox.skin .sqF input[type=text]' +
+    '{color:var(--sqF)!important;background:rgba(128,128,128,.13)!important;border:1px solid var(--sqL)!important;border-radius:7px}' +
+    '#sqBox.skin select{color:#fff!important;background:#232826!important;border:1px solid var(--sqL);border-radius:6px}';
   document.head.appendChild(css);
   document.body.appendChild(box);
 
   const $ = id => box.querySelector('#' + id);
-  function status(text) { $('sqStatus').textContent = text; }
+  const barStatus = bar.querySelector('#sqBarStatus');
+  // Vest's card is narrow, so the strip shows a short form ("SELL $638.4K 584"); the full line is in the panel and on hover
+  const brief = t => t.replace(/ @ \d*?(\d{1,3})\.\d+$/, ' $1').replace(' ABSORBED ', ' ABS. ')
+    .replace(/^Listening\..*/, 'Listening').replace(/^Paused\..*/, 'Paused').replace(/^Open Trades to listen$/, 'Open Trades');
+  function status(text) { $('sqStatus').textContent = barStatus.title = text; barStatus.textContent = brief(text); }
+  function setLive(on) { box.classList.toggle('live', on); bar.classList.toggle('live', on); }
+
+  // ---------- built into Vest's page ----------
+  // Vest's Book / Trades card, found from its Trades tab
+  function vestCard() {
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]')).filter(t => !box.contains(t));
+    const tab = tabs.find(t => /trigger-trades$/.test(t.id)) || tabs.find(t => t.textContent.trim() === 'Trades');
+    const list = tab && tab.closest('[role="tablist"]');
+    if (!list || !list.parentElement) return null;
+    return { list, card: list.closest('[class*="bg-card"]') || list.parentElement };
+  }
+
+  // Keeps the strip right under the Book / Trades tabs. Nothing of Vest's is moved, hidden or changed:
+  // one row is added to the card, and it is taken out again when the setting is turned off.
+  function dockCheck() {
+    const v = cfg.dock ? vestCard() : null;
+    if (v) {
+      if (bar.previousElementSibling !== v.list) v.list.after(bar);
+      const cs = getComputedStyle(v.card), bg = rgbOf(cs.backgroundColor);
+      box.style.setProperty('--sqB', bg && bg[3] ? cs.backgroundColor : '#141917');
+      box.style.setProperty('--sqF', cs.color);
+    } else if (bar.isConnected) bar.remove();
+    if (!v && bootWait > 0) bootWait--;
+    // not in the card: a floating panel on the trade page (after giving Vest a moment to draw its card), nothing elsewhere
+    box.classList.toggle('away', cfg.dock && !v && (bootWait > 0 || !/^\/trade(\/|$)/.test(location.pathname)));
+    box.classList.toggle('skin', !!cfg.dock);
+    if (!!v !== docked) {
+      docked = !!v;
+      box.classList.toggle('docked', docked);
+      if (docked) openPanel(cfg.open);
+      else keepOnScreen();
+    }
+  }
+
+  // the panel, opened and closed from the strip; beside the card unless it was dragged somewhere
+  function openPanel(on) {
+    cfg.open = !!on;
+    save();
+    box.classList.toggle('open', cfg.open);
+    bar.querySelector('#sqBarGear').classList.toggle('on', cfg.open);
+    if (!cfg.open) return;
+    $('sqBody').style.display = 'grid';
+    const v = vestCard();
+    if (cfg.pos) place(cfg.pos.x, cfg.pos.y);
+    else if (v) place(v.card.getBoundingClientRect().left - box.offsetWidth - 8, bar.getBoundingClientRect().top);
+  }
+  bar.querySelector('#sqBarGear').onclick = () => openPanel(!cfg.open);
+
+  // starts listening as soon as the Trades list is on the page, so there is nothing to pick
+  function autoListen() {
+    const v = vestCard(), info = { seen: 0 };
+    for (const t of timeNodes(4, v ? v.card : document.body)) {
+      const el = findTape(t, info);
+      if (el) { attach(el); return; }
+    }
+  }
+
+  function attach(el) {
+    root = el;
+    setLive(true);
+    const seen = readRows(root);
+    prev = seen.map(r => r.key);
+    stamps = [];
+    listenSince = Date.now();
+    obs = new MutationObserver(schedule);
+    obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
+    // say what was read, so a wrong reading shows up straight away
+    const top = seen[0], topSide = top ? colorSide(getComputedStyle(top.el).color) : 0;
+    status(!top ? 'Listening...' : seen.some(r => !r.usd)
+      ? 'Listening, but sizes are not in dollars. Set the box above the list to USD.'
+      : 'Listening. ' + seen.length + ' rows. Top: ' + (topSide > 0 ? 'BUY ' : topSide < 0 ? 'SELL ' : '') + usd(top.size) + ' @ ' + top.price.toFixed(2));
+  }
 
   // keep typing in the panel away from the trading page's hotkeys
   ['keydown', 'keyup', 'keypress'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
@@ -1105,12 +1252,13 @@
     box.style.bottom = 'auto';
   }
   function keepOnScreen() {
-    if (!box.style.left) return;
+    if (!box.style.left || !box.offsetWidth) return; // not placed yet, or not showing
     const r = box.getBoundingClientRect();
     place(r.left, r.top);
   }
   if (cfg.pos) place(cfg.pos.x, cfg.pos.y);
   window.addEventListener('resize', keepOnScreen);
+  if (cfg.dock) box.classList.add('away', 'skin'); // stays out of sight until Vest's card is found, or a few seconds pass
 
   const head = $('sqHead');
   head.onpointerdown = e => {
@@ -1130,6 +1278,7 @@
     cfg.pos = null;
     save();
     box.style.left = box.style.top = box.style.right = box.style.bottom = '';
+    if (docked) openPanel(true);
   };
 
   // ---------- settings ----------
@@ -1195,6 +1344,8 @@
   bind('sqRearm', () => cfg.rearm, v => { cfg.rearm = v; });
   bind('sqRearmPts', () => cfg.rearmPts, v => { cfg.rearmPts = atLeast(0, v, 10); });
   bind('sqNear', () => cfg.nearPts, v => { cfg.nearPts = atLeast(0, v, 0); nearSet.clear(); });
+  bind('sqDock', () => cfg.dock, v => { cfg.dock = v; bootWait = 0; dockCheck(); });
+  bind('sqAuto', () => cfg.auto, v => { cfg.auto = v; if (!v && !root) status('Press Pick tape'); });
 
   // which session callouts are on
   EVENTS.forEach(ev => {
@@ -1264,12 +1415,13 @@
   // ---------- mute ----------
   function toggleMute() {
     muted = !muted;
-    $('sqMute').innerHTML = muted ? I_MUTE : I_SPK;
+    $('sqMute').innerHTML = bar.querySelector('#sqBarMute').innerHTML = muted ? I_MUTE : I_SPK;
     box.classList.toggle('muted', muted);
+    bar.classList.toggle('muted', muted);
     if (muted) speechSynthesis.cancel();
     status(muted ? 'Muted. Price alerts still sound.' : 'Unmuted');
   }
-  $('sqMute').onclick = toggleMute;
+  $('sqMute').onclick = bar.querySelector('#sqBarMute').onclick = toggleMute;
   window.addEventListener('keydown', e => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM') {
       e.preventDefault();
@@ -1279,7 +1431,12 @@
   }, true);
 
   $('sqGear').onclick = () => { $('sqSet').classList.toggle('open'); keepOnScreen(); };
-  $('sqHide').onclick = () => { $('sqBody').style.display = $('sqBody').style.display === 'none' ? 'grid' : 'none'; keepOnScreen(); };
+  // the \u2212 button: in Vest's card it closes the panel (the strip stays), floating it folds the panel
+  $('sqHide').onclick = () => {
+    if (docked) { openPanel(false); return; }
+    $('sqBody').style.display = $('sqBody').style.display === 'none' ? 'grid' : 'none';
+    keepOnScreen();
+  };
 
   $('sqTest').onclick = () => {
     sampleTape();
@@ -1402,8 +1559,8 @@
   }
 
   // timestamp-looking text anywhere on the page (the Trades list, wherever it sits)
-  function timeNodes(max) {
-    const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  function timeNodes(max, scope) {
+    const out = [], w = document.createTreeWalker(scope || document.body, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode()) && out.length < max) {
       const p = n.parentElement;
@@ -1523,6 +1680,8 @@
   };
 
   $('sqPick').onclick = () => {
+    // the Book has no times: without the Trades list on the page there is nothing to pick, and the click must not be swallowed
+    if (!timeNodes(1).length) { status('Open the Trades tab (beside Book) first, then press Pick tape.'); return; }
     stop();
     audio();
     picking = true;
@@ -1538,7 +1697,7 @@
   // while picking, keep the click away from the trading page
   ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(type => {
     window.addEventListener(type, e => {
-      if (!picking || box.contains(e.target)) return;
+      if (!picking || box.contains(e.target) || bar.contains(e.target)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (type !== 'click') return;
@@ -1563,19 +1722,7 @@
         status('No trades list found. Open the Trades tab (beside Book) and try again. A debug report is open.');
         return;
       }
-      root = el;
-      box.classList.add('live');
-      const seen = readRows(root);
-      prev = seen.map(r => r.key);
-      stamps = [];
-      listenSince = Date.now();
-      obs = new MutationObserver(schedule);
-      obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
-      // say what was read, so a wrong reading shows up straight away
-      const top = seen[0], topSide = top ? colorSide(getComputedStyle(top.el).color) : 0;
-      status(!top ? 'Listening...' : seen.some(r => !r.usd)
-        ? 'Listening, but sizes are not in dollars. Set the box above the list to USD, then Pick tape again.'
-        : 'Listening. ' + seen.length + ' rows. Top: ' + (topSide > 0 ? 'BUY ' : topSide < 0 ? 'SELL ' : '') + usd(top.size) + ' @ ' + top.price.toFixed(2));
+      attach(el);
     }, true);
   });
 
@@ -1588,5 +1735,6 @@
   SLOTS.forEach(([k]) => idbDo('readonly', s => s.get(k)).then(v => {
     if (v && v.data) { raw[k] = v; drawSlots(); if (ctx) warm(); }
   }).catch(() => {}));
+  dockCheck();
   setInterval(tick, 1000);
 })();
