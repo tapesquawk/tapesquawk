@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.10
+// @version      1.0
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Free. It never places, changes or cancels orders.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -41,7 +41,7 @@
   const CONTACT = 'tapesquawk@gmail.com'; // where people write
   const COFFEE = 'https://buymeacoffee.com/tapesquawk'; // the other way to support the app
 
-  const VERSION = '0.10';
+  const VERSION = '1.0';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -963,7 +963,7 @@
     '<button class="sqIcon" id="sqGear" title="Settings">' + I_GEAR + '</button>' +
     '<button class="sqIcon" id="sqHide" title="Collapse">' + I_MIN + '</button></div></div>' +
     '<div id="sqBody">' +
-    '<div class="sqSec sqEd">VEST EDITION \u00b7 TEST ' + VERSION + '</div>' +
+    '<div class="sqSec sqEd">VEST EDITION \u00b7 ' + VERSION + '</div>' +
     '<div class="sqRow"><button id="sqPick">Pick tape</button><button id="sqTest">Test sound</button></div>' +
     '<div class="sqRow"><label class="sqTog">Sound on<input type="checkbox" id="sqOn"></label>' +
     '<label class="sqTog">Voice<input type="checkbox" id="sqVoice"></label></div>' +

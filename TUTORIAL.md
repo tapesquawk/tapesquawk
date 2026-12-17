@@ -19,6 +19,7 @@ Not installed yet? Follow the [install steps in the README](README.md#install) f
 11. [Your own sounds, voices and presets](#11-your-own-sounds-voices-and-presets-premium)
 12. [Prop firm discounts](#12-prop-firm-discounts)
 13. [If something goes wrong](#13-if-something-goes-wrong)
+14. [TapeSquawk for Vest](#14-tapesquawk-for-vest)
 
 ---
 
@@ -258,3 +259,55 @@ Want new tutorials, updates and discounts by email? [Sign up here](https://forms
 TapeSquawk is a sound tool only. It is read-only, it never places orders, and it does not give trading advice. Check your prop firm's rules before using it. Trading futures involves risk of loss.
 
 [Back to the README](README.md) · [@TapeSquawkApp on X](https://x.com/TapeSquawkApp) · [@tapesquawk on TikTok](https://www.tiktok.com/@tapesquawk)
+
+---
+
+## 14. TapeSquawk for Vest
+
+TapeSquawk for Vest is a separate script for the Trades list on Vest Markets (next.vestmarkets.com). It is free, with nothing locked, so there is no Premium code to enter. Install it from the [README](README.md#install).
+
+### Where it is
+
+It is built into Vest's page. Look in the card that has the **Book** and **Trades** tabs:
+
+- **The strip**, right under the two tabs: the TapeSquawk logo, a dot (green while listening), the last call, a speaker button to mute, and a gear button that opens the panel.
+- **The line under the strip**: the Vest discount code, a coffee link and the TapeSquawk page on X.
+- **The panel** opens beside the card when you click the gear. It has the same controls as sections 1 to 5 and 7 to 11 of this tutorial. Drag its header to move it. The minus button closes it.
+
+### Start listening
+
+1. Open a market, for example NAS100-PERP.
+2. Click the **Trades** tab. The dot turns green and the calls start. There is no **Pick tape** step.
+3. Leave the box above the list on **USD**.
+
+The **Book** tab has no trades to read, so the strip says "Open Trades" and waits. Go back to **Trades** and it carries on.
+
+### The three numbers on Vest
+
+Vest shows size in dollars, so the sizes are dollar amounts. Type them as `25K`, `250K` or `1.5M`.
+
+| Box | Starts at | What it means |
+|---|---|---|
+| MIN SIZE $ | 25K | Smaller prints stay silent |
+| BIG SIZE $ | 250K | Prints this size or larger are spoken, for example "Buy 300 K at 5 8 8" |
+| CALL EVERY | 10 | Says the price each time it crosses this many points. 0 turns it off |
+
+### One trade, one call
+
+Vest lists one large trade as many small rows. TapeSquawk joins rows that have the same side, price and second, so twenty $32K rows are called once as "Sell 638 K". A run through several prices on one side is called once as a sweep, for example "Sell 638 K sweep to 5 7 6". The sweep size is in Settings under **Sweeps**, and starts at 250K.
+
+On a fast tape some calls are skipped so that each call you hear is finished.
+
+### Free, and how to support it
+
+The panel has your options: the Vest link and code `ELTAPESQUAWK`, and a **Buy me a coffee** button. When you open Vest's purchase window with an empty discount code box, a small card beside the box offers the code. It types the code only if you click **Use**. It never replaces a code that is already there and never buys anything. **Not now** hides it for that visit, and **Don't show again** turns it off. The code is an affiliate code: TapeSquawk earns a commission when it is used.
+
+### Settings that are only on Vest
+
+At the bottom of Settings:
+
+- **Show inside Vest's Book / Trades card**: turn it off to get the floating panel instead.
+- **Show the discount, coffee and X line under the strip**
+- **Listen by itself when the Trades tab is open**: turn it off to use **Pick tape** by hand.
+- **Show the support card at Vest's checkout**
+- **Check report**: shows what TapeSquawk reads from the page. Send a screenshot of it if something looks wrong. Check it for account details first.
