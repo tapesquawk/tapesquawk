@@ -268,6 +268,8 @@ TapeSquawk for Vest is a separate script for the Trades list on Vest Markets (ne
 
 ### Where it is
 
+<img src="tut-vest-strip.png" width="260" alt="The TapeSquawk strip inside Vest's Book / Trades card">
+
 It is built into Vest's page. Look in the card that has the **Book** and **Trades** tabs:
 
 - **The strip**, right under the two tabs: the TapeSquawk logo, a dot (green while listening), the last call, a speaker button to mute, and a gear button that opens the panel.
@@ -300,9 +302,13 @@ On a fast tape some calls are skipped so that each call you hear is finished.
 
 ### Free, and how to support it
 
+<img src="tut-vest-support.png" width="700" alt="The support card beside Vest's discount code box">
+
 The panel has your options: the Vest link and code `ELTAPESQUAWK`, and a **Buy me a coffee** button. When you open Vest's purchase window with an empty discount code box, a small card beside the box offers the code. It types the code only if you click **Use**. It never replaces a code that is already there and never buys anything. **Not now** hides it for that visit, and **Don't show again** turns it off. The code is an affiliate code: TapeSquawk earns a commission when it is used.
 
 ### Settings that are only on Vest
+
+<img src="tut-vest-settings.png" width="290" alt="The settings that are only on Vest">
 
 At the bottom of Settings:
 
