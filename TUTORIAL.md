@@ -6,7 +6,7 @@ Not installed yet? Follow the [install steps in the README](README.md#install) f
 
 **Prefer to watch?** This 2-minute video covers the install and sections 1 to 5. Sound on.
 
-https://github.com/user-attachments/assets/1d32380a-623e-4738-aed7-07c0abd24e35
+https://github.com/user-attachments/assets/991d5653-e519-4e8f-bc14-8136f5e8ae8c
 
 **Contents**
 
