@@ -2,6 +2,10 @@
 
 **Stop watching. Start listening.**
 
+**New here? Watch the 2-minute install and setup video.** Sound on.
+
+https://github.com/user-attachments/assets/36665d7e-8eac-46cc-8540-d184b576939f
+
 TapeSquawk is a browser tool that turns the tape into sound and voice, so you can hear what it is doing without staring at it. It works on the Time & Sales window of Tradovate and NinjaTrader Web, and on the Trades list of Vest Markets.
 
 On Tradovate and NinjaTrader Web the basic version is free, and a one-time $15 Premium code unlocks everything. [TapeSquawk for Vest](#tapesquawk-for-vest) is free, with nothing locked.
@@ -56,6 +60,8 @@ Premium is for the Tradovate and NinjaTrader Web script. The Vest script needs n
 The code is saved in that browser, for that site. On the other site, or on another browser or computer of your own, type it in again. It is for you only, so please don't share it. Lost your code? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com) from the address you paid with.
 
 ## Install
+
+Prefer to watch? The video at the top of this page shows every click, for Tradovate and NinjaTrader Web.
 
 1. Install the Tampermonkey browser extension (Chrome, Brave, Edge or Firefox).
 2. Click the install link for the site you trade on. Tampermonkey opens an install page. Click Install.

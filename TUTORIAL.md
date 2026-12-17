@@ -4,6 +4,10 @@ This guide takes you from a fresh install to a tape you can hear. The first five
 
 Not installed yet? Follow the [install steps in the README](README.md#install) first, then come back here.
 
+**Prefer to watch?** This 2-minute video covers the install and sections 1 to 5. Sound on.
+
+https://github.com/user-attachments/assets/36665d7e-8eac-46cc-8540-d184b576939f
+
 **Contents**
 
 1. [The panel](#1-the-panel)
