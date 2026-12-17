@@ -1,4 +1,4 @@
-# TapeSquawk
+# TapeSquawk™
 
 **Stop watching. Start listening.**
 

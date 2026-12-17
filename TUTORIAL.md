@@ -1,4 +1,4 @@
-# TapeSquawk tutorial
+# TapeSquawk™ tutorial
 
 This guide takes you from a fresh install to a tape you can hear. The first five sections cover the free version and take about five minutes. The rest covers Premium.
 
