@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      0.8
+// @version      0.10
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Free. It never places, changes or cancels orders.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -41,7 +41,7 @@
   const CONTACT = 'tapesquawk@gmail.com'; // where people write
   const COFFEE = 'https://buymeacoffee.com/tapesquawk'; // the other way to support the app
 
-  const VERSION = '0.8';
+  const VERSION = '0.10';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -574,20 +574,52 @@
 
   // Vest Trades rows are: price, size in dollars, time. A small size such as "$10.51" looks
   // just like a price, so the columns go by position: the first amount is the price, the second is the size
+  // one row from its pieces of text, already in reading order
+  function parseLine(line) {
+    // the words of the line, left to right; a "$" or a "K" that sits in its own element joins its number
+    const words = [];
+    line.forEach(c => c.text.split(/\s+/).forEach(t => {
+      const last = words[words.length - 1];
+      if (last && last.t === '$') { last.t += t; last.el = c.el; }
+      else if (last && /^[KMB]$/i.test(t) && /\d$/.test(last.t)) last.t += t;
+      else words.push({ t, el: c.el, cell: c.text });
+    }));
+    const time = words.find(w => TIME.test(w.t));
+    if (!time) return null;
+    const amounts = words.filter(w => w !== time && MONEY.test(w.t));
+    if (amounts.length < 2) return null;
+    const price = amounts[0], size = amounts[1];
+    const p = money(price.t), z = money(size.t);
+    if (!(p > 0) || !(z > 0)) return null;
+    const tm = time.t.match(/(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?/);
+    return {
+      key: time.t + '|' + price.t + '|' + size.t,
+      t: (hour(tm[1], time.cell) * 3600 + (+tm[2]) * 60 + (+tm[3])) * 1000 + (tm[4] ? +tm[4].padEnd(3, '0') : 0),
+      price: p,
+      size: z,
+      usd: size.t.charAt(0) === '$', // false when the list is set to show size in coins or contracts
+      el: price.el,
+      sizeEl: size.el
+    };
+  }
+
   function readRows(el) {
     const cells = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let node, i = 0;
+    let node, i = 0, any = false;
     while ((node = walker.nextNode())) {
       const text = node.textContent.trim();
       const parent = node.parentElement;
       if (!text || !parent) continue;
+      any = true;
       let r = parent.getBoundingClientRect();
       if (!r.height) { // wrapper with no box of its own: measure the text itself
         try { const rg = document.createRange(); rg.selectNodeContents(node); r = rg.getBoundingClientRect(); } catch (err) {}
       }
       if (r.height) cells.push({ text, el: parent, x: r.left, y: r.top, i: i++, row: parent.closest('[role="row"],tr') });
     }
+    // text on the page but none of it on screen: Vest has folded the Book / Trades card away to give the chart room
+    if (!cells.length) return any ? readFolded(el) : [];
     cells.sort((a, b) => a.y - b.y || a.i - b.i);
 
     // one line per table row when the page marks its rows, otherwise cells at the same height
@@ -605,32 +637,32 @@
     const rows = [];
     for (const line of lines) {
       line.sort((a, b) => a.x - b.x || a.i - b.i);
-      // the words of the line, left to right; a "$" or a "K" that sits in its own element joins its number
-      const words = [];
-      line.forEach(c => c.text.split(/\s+/).forEach(t => {
-        const last = words[words.length - 1];
-        if (last && last.t === '$') { last.t += t; last.el = c.el; }
-        else if (last && /^[KMB]$/i.test(t) && /\d$/.test(last.t)) last.t += t;
-        else words.push({ t, el: c.el, cell: c.text });
-      }));
-      const time = words.find(w => TIME.test(w.t));
-      if (!time) continue;
-      const amounts = words.filter(w => w !== time && MONEY.test(w.t));
-      if (amounts.length < 2) continue;
-      const price = amounts[0], size = amounts[1];
-      const p = money(price.t), z = money(size.t);
-      if (!(p > 0) || !(z > 0)) continue;
-      const tm = time.t.match(/(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?/);
-      rows.push({
-        key: time.t + '|' + price.t + '|' + size.t,
-        t: (hour(tm[1], time.cell) * 3600 + (+tm[2]) * 60 + (+tm[3])) * 1000 + (tm[4] ? +tm[4].padEnd(3, '0') : 0),
-        price: p,
-        size: z,
-        usd: size.t.charAt(0) === '$', // false when the list is set to show size in coins or contracts
-        el: price.el,
-        sizeEl: size.el
-      });
+      const row = parseLine(line);
+      if (row) rows.push(row);
     }
+    return rows;
+  }
+
+  // The same rows with nothing on screen to measure. One row is the biggest piece of the page that holds a
+  // single time, and its words are taken in the order they are written: price, size, time.
+  function readFolded(el) {
+    const times = [], rows = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/^\d{1,2}:\d{2}:\d{2}/.test(node.textContent.trim()) && node.parentElement) times.push(node);
+    }
+    times.forEach((tn, i) => {
+      // climb while the next piece up still holds this time only (its neighbours in the list are the ones to check)
+      const alone = x => !(i > 0 && x.contains(times[i - 1])) && !(i < times.length - 1 && x.contains(times[i + 1]));
+      let rowEl = tn.parentElement;
+      while (rowEl !== el && rowEl.parentElement && alone(rowEl.parentElement)) rowEl = rowEl.parentElement;
+      const line = [], w = document.createTreeWalker(rowEl, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) { const text = n.textContent.trim(); if (text && n.parentElement) line.push({ text, el: n.parentElement }); }
+      const row = parseLine(line);
+      if (row) rows.push(row);
+    });
     return rows;
   }
 
@@ -900,7 +932,7 @@
       hNum('sqRearmPts', 'Moves away by (points)', 'min="0" step="0.25"') +
       hNum('sqNear', 'Heads-up within (points, 0 = off)', 'min="0" step="0.25"'), '', true) +
     hChk('sqDock', 'Show inside Vest\u2019s Book / Trades card') +
-    hChk('sqLine2', 'Show the discounts and links line under the strip') +
+    hChk('sqLine2', 'Show the discount, coffee and X line under the strip') +
     hChk('sqAuto', 'Listen by itself when the Trades tab is open') +
     hChk('sqOffer', 'Show the support card at Vest\u2019s checkout') +
     '<button id="sqCheck">Check report</button>' +
@@ -948,7 +980,8 @@
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
     '<div class="sqSup"><b>TapeSquawk is free.</b> To help keep it free, use the Vest link or code below when you buy, or ' +
-    '<a href="' + COFFEE + '" target="_blank" rel="noopener">buy me a coffee</a>.</div>' +
+    'buy me a coffee.</div>' +
+    '<a class="sqCoffee" href="' + COFFEE + '" target="_blank" rel="noopener">\u2615 Buy me a coffee</a>' +
     adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Vest Markets.<br>' +
     '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
@@ -997,7 +1030,7 @@
     '#sqBox .sqNote a{color:#ffd60a}' +
     '#sqBox .sqSup{font-size:10.5px;line-height:1.35;color:#aab4c8}' +
     '#sqBox .sqSup b{color:#fff}' +
-    '#sqBox .sqSup a{color:#ffd60a}' +
+    '#sqBox a.sqCoffee{display:flex;align-items:center;justify-content:center;height:28px;border-radius:7px;background:#ffd60a;color:#000;font-weight:bold;text-decoration:none}' +
     '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
     '#sqBox details#sqDeals{padding:0;border:1px solid #ffd60a;border-radius:8px;background:#0b142b}' +
     '#sqBox #sqDeals>summary{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;list-style:none;font-size:10px;letter-spacing:.06em}' +
@@ -1047,14 +1080,13 @@
     '<span id="sqBarStatus" title="Open Trades to listen">Open Trades</span>' +
     '<button type="button" id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
     '<button type="button" id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
-  // the line under the strip: the Vest discount code (opens its card in the panel), Buy Me a Coffee, and the X and TikTok pages
+  // the line under the strip: the Vest discount code (opens its card in the panel), Buy Me a Coffee, and the X page
   const bar2 = document.createElement('div');
   bar2.id = 'sqBar2';
   bar2.innerHTML = (DEALS.length ? '<button type="button" id="sqBarDeals" title="Vest discount code. Affiliate offer: TapeSquawk may earn a commission.">' +
     'Vest discount \u203a</button>' : '') + '<span></span>' +
     '<a href="' + COFFEE + '" target="_blank" rel="noopener" title="TapeSquawk is free. A coffee helps keep it that way.">\u2615 Coffee</a>' +
-    '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener" title="TapeSquawk on X">X</a>' +
-    '<a href="https://www.tiktok.com/@tapesquawk" target="_blank" rel="noopener" title="TapeSquawk on TikTok">TikTok</a>';
+    '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener" title="TapeSquawk on X">X</a>';
   css.textContent +=
     '#sqBar2{display:flex;align-items:center;gap:9px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:24px;padding:0 10px;' +
     'border-bottom:1px solid rgba(128,128,128,.22);font-size:11px;line-height:1;color:inherit;white-space:nowrap;overflow:hidden}' +
@@ -1378,6 +1410,8 @@
   }
   if (cfg.pos) place(cfg.pos.x, cfg.pos.y);
   window.addEventListener('resize', keepOnScreen);
+  // the panel grows when a section opens, the delta line appears or the status wraps: keep all of it on the screen
+  if (window.ResizeObserver) new ResizeObserver(keepOnScreen).observe(box);
   if (cfg.dock) box.classList.add('away', 'skin'); // stays out of sight until Vest's card is found, or a few seconds pass
 
   const head = $('sqHead');
@@ -1791,14 +1825,16 @@
     const out = ['TapeSquawk for Vest ' + VERSION + ' check on ' + location.host + location.pathname];
     if (root) {
       const rows = readRows(root);
-      out.push('list ' + nameOf(root) + ' in ' + nameOf(root.parentElement) + ', rows read ' + rows.length + ', newest on ' + (newestOnTop ? 'top' : 'bottom'));
+      out.push('list ' + nameOf(root) + ' in ' + nameOf(root.parentElement) + ', rows read ' + rows.length + ', newest on ' + (newestOnTop ? 'top' : 'bottom') +
+        ', on screen: ' + (root.getClientRects().length ? 'yes' : 'no (folded away)'));
       rows.slice(0, 10).forEach(r => {
         const c = getComputedStyle(r.el).color, k = colorSide(c);
         out.push(r.key + ' -> price ' + r.price + ', size ' + r.size + (r.usd ? '' : ' (not dollars)') +
           ', ' + (k > 0 ? 'BUY' : k < 0 ? 'SELL' : 'no side') + ' from ' + c);
       });
       if (rows[0]) around(rows[0].el, out);
-    } else out.push('not listening: no Trades list picked');
+    } else out.push('not listening: no Trades list picked. Times found on the page: ' + timeNodes(60).length +
+      ', Trades tab on the page: ' + (vestCard() ? (vestCard().list.getClientRects().length ? 'yes' : 'yes, folded away') : 'no'));
     out.push('', 'boxes on this page (what they are, never what is typed in them):', describeInputs(document.body) || 'none',
       '', 'boxes in the last pop-up window seen:', lastInputs || 'none seen');
     showReport(out.join('\n'));
