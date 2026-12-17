@@ -2,7 +2,7 @@
 
 **Stop watching. Start listening.**
 
-**New here? Watch the 2-minute install and setup video.** Sound on.
+**Hear it in 30 seconds.** Sound on.
 
 https://github.com/user-attachments/assets/36665d7e-8eac-46cc-8540-d184b576939f
 
@@ -61,7 +61,9 @@ The code is saved in that browser, for that site. On the other site, or on anoth
 
 ## Install
 
-Prefer to watch? The video at the top of this page shows every click, for Tradovate and NinjaTrader Web.
+**New to Tampermonkey? Watch the 2-minute install and setup video.** It shows every click, for Tradovate and NinjaTrader Web. Sound on.
+
+https://github.com/user-attachments/assets/1d32380a-623e-4738-aed7-07c0abd24e35
 
 1. Install the Tampermonkey browser extension (Chrome, Brave, Edge or Firefox).
 2. Click the install link for the site you trade on. Tampermonkey opens an install page. Click Install.
