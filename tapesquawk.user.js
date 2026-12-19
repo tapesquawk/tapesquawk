@@ -1254,7 +1254,16 @@
         const r = t.parentElement.getBoundingClientRect();
         if (r.width && r.right > used) used = r.right;
       }
-      return { rect: bar.getBoundingClientRect(), used };
+      // the bar row is often only as wide as its buttons, so the free space is measured
+      // against the chart pane that holds it: the first parent at least half the window wide
+      const rect = bar.getBoundingClientRect();
+      let right = rect.right;
+      for (let p = bar; p && p !== document.body; p = p.parentElement) {
+        const r = p.getBoundingClientRect();
+        if (r.right > right) right = r.right;
+        if (r.width >= innerWidth / 2) break;
+      }
+      return { rect: { top: rect.top, height: rect.height, right: Math.min(right, innerWidth) }, used };
     }
     return null;
   }
