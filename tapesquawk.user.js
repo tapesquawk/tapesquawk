@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      5.0
+// @version      5.0.1
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption, delta and divergence calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -1271,9 +1271,10 @@
   function dock() {
     if (cfg.pos) return true;
     const f = findOrderBar();
-    const x = f ? f.rect.right - DOCK_GAP - box.offsetWidth : -1;
+    const gap = f ? Math.min(DOCK_GAP, f.rect.right - f.used - 24 - box.offsetWidth) : 0;
+    const x = f ? f.rect.right - gap - box.offsetWidth : -1;
     dockWhy = !f ? 'no order bar found on this page' : 'no room in the order bar (edge ' + Math.round(f.rect.right) + ', controls end ' + Math.round(f.used) + ', panel ' + box.offsetWidth + ')';
-    if (!f || x < f.used + 48 || x < 0) {
+    if (!f || gap < 30 || x < 0) {
       if (docked) { docked = false; box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
       return false;
     }
