@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/991d5653-e519-4e8f-bc14-8136f5e8ae8c
 
 1. [The panel](#1-the-panel)
 2. [Pick the tape](#2-pick-the-tape)
-3. [Set the three numbers](#3-set-the-three-numbers)
+3. [Auto sizes and the three numbers](#3-auto-sizes-and-the-three-numbers)
 4. [Sound and voice](#4-sound-and-voice)
 5. [Price alerts](#5-price-alerts)
 6. [Unlock Premium](#6-unlock-premium)
@@ -21,9 +21,8 @@ https://github.com/user-attachments/assets/991d5653-e519-4e8f-bc14-8136f5e8ae8c
 9. [Session callouts and session levels](#9-session-callouts-and-session-levels-premium)
 10. [Smarter alerts](#10-smarter-alerts-premium)
 11. [Your own sounds, voices and presets](#11-your-own-sounds-voices-and-presets-premium)
-12. [Prop firm discounts](#12-prop-firm-discounts)
-13. [If something goes wrong](#13-if-something-goes-wrong)
-14. [TapeSquawk for Vest](#14-tapesquawk-for-vest)
+12. [If something goes wrong](#12-if-something-goes-wrong)
+13. [TapeSquawk for Vest](#13-tapesquawk-for-vest)
 
 ---
 
@@ -31,7 +30,7 @@ https://github.com/user-attachments/assets/991d5653-e519-4e8f-bc14-8136f5e8ae8c
 
 <img src="tut-panel.png" width="300" alt="The TapeSquawk panel">
 
-When you open Tradovate or NinjaTrader Web, the panel appears in the bottom right corner. Drag the yellow header to move it.
+On Tradovate the panel starts in the order bar above the chart, a little left of the price scale. If that bar is not on screen, and on NinjaTrader Web, it starts in the bottom right corner. Drag the yellow header to move it. Double-click the header to send it back to its starting spot.
 
 The three small buttons at the top right:
 
@@ -48,6 +47,7 @@ The main controls:
 | **Sound on** | Untick to silence the tape prints. Price alerts still sound. |
 | **Voice** | Untick for beeps only, with nothing spoken. |
 | **MIN SIZE, BIG SIZE, CALL EVERY** | The three numbers that decide what you hear. See section 3. |
+| **Auto sizes** | Sets MIN SIZE and BIG SIZE for you from the tape you picked. The list beside it chooses less or more sound. See section 3. |
 | **Price alerts** | Type a price and press **Add alert**. See section 5. |
 | **Status line** | Shows the last call. The dot is grey until a tape is picked and green while it is listening. |
 
@@ -64,9 +64,9 @@ Changed your mind? Press Esc. If you don't click a row within 15 seconds, it can
 
 If the status line says "Only 2 prints showing", wait for a few more trades and pick again. If it says "No tape found", a debug report opens on screen. Check it for account details, then send a screenshot of it to [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 
-## 3. Set the three numbers
+## 3. Auto sizes and the three numbers
 
-These three boxes decide how much you hear.
+Three boxes decide how much you hear.
 
 - **MIN SIZE**: the smallest print that makes a sound. Anything smaller is silent. Buys and sells have different sounds.
 - **BIG SIZE**: prints this size or larger are also spoken, for example "Buy 25 at 9 1 8". They get a stronger sound too.
@@ -74,11 +74,23 @@ These three boxes decide how much you hear.
 
 Prices are spoken as the last three digits before the decimal point, so 25918.75 is "9 1 8".
 
-The starting values are 5, 25 and 10. Tune them by ear:
+**Auto sizes** is on when you first install TapeSquawk. It fills in MIN SIZE and BIG SIZE for you.
+
+- Every market and every hour has its own normal print size. A 5 lot stands out on NQ at night and is noise on MNQ at the New York open.
+- Auto sizes counts what the tape printed in the last few minutes and picks sizes that give about 20 beeps and 3 spoken calls a minute.
+- It makes a first estimate from the rows on screen when you pick the tape, settles in under a minute, and keeps adjusting as the tape gets busier or quieter.
+- While it is on, the MIN SIZE and BIG SIZE boxes show its numbers and cannot be typed in. Before a tape is picked they show three dots.
+- The list beside it sets how much you hear: **Less sound**, **Normal** or **More sound**.
+- With Premium it also sets the sweep size and the absorption size in Settings.
+
+Auto sizes only changes how much you hear. It does not judge the market.
+
+**To type your own sizes**, untick **Auto sizes**. The boxes go back to your own numbers, which start at 5 and 25. Tune them by ear:
 
 - Beeping nonstop? Raise **MIN SIZE** until you only hear the prints you care about.
 - Voice talking over itself? Raise **BIG SIZE**.
-- Sizes differ a lot between markets, so expect different numbers on NQ and MNQ.
+
+If you updated from an older version and had typed your own sizes, Auto sizes starts off so nothing changes for you. Tick it to try it.
 
 ## 4. Sound and voice
 
@@ -134,8 +146,10 @@ The code is saved in that browser for that site. Type it in again on the other t
 Settings:
 
 - **Group sweeps into one call**: turns this on or off.
-- **Sweep min size**: the smallest total that gets a sweep call. Start at 40 and raise it if you hear too many.
+- **Sweep min size**: the smallest total that gets a sweep call. Auto sizes sets it while it is on. With your own sizes, start at 40 and raise it if you hear too many.
 - **Group window (ms)**: how close together in time the prints must be.
+
+**Failed sweeps.** With **Failed sweep calls** on, TapeSquawk watches each sweep that pushes price to a new 5 minute high or low. If price is back through the sweep's starting price 30 seconds later, you hear two notes and "Buy sweep failed" or "Sell sweep failed", and the status line shows it for a few seconds. It needs a minute of listening first, and it calls at most once a minute for each side. It tells you what the tape just did. It does not predict what comes next.
 
 **Tape speed.** With **Tape fast / quiet calls** on, you hear "Tape fast" when prints start arriving much faster than normal, and "Tape quiet" when they dry up. It needs about 90 seconds of listening before it knows what normal is. **Fast = times normal** sets how big the jump must be.
 
@@ -143,7 +157,7 @@ Settings:
 
 **Absorption** is heavy buying or selling at one price that fails to push through it. You hear, for example, "Sells absorbed 150 at 2 9 0".
 
-- **Size traded at one price**: how much must trade there. The default is 100.
+- **Size traded at one price**: how much must trade there. Auto sizes sets it while it is on. With your own sizes it starts at 30.
 - **Within (seconds)**: how quickly it must happen. The default is 5.
 
 It takes at least three prints, so one large trade alone is not called absorption. The price also has to hold for two seconds. After a call, the same price stays quiet for 30 seconds.
@@ -154,7 +168,9 @@ It takes at least three prints, so one large trade alone is not called absorptio
 - **Say delta every (minutes)**: the length of the interval.
 - **Only if at least**: stays quiet unless delta is at least this big. 0 means always speak.
 
-Both are estimates worked out from the buy and sell colors in Time & Sales. TapeSquawk cannot see resting or hidden orders, so this is not iceberg detection.
+**Delta divergence.** With **Delta divergence calls** on, TapeSquawk looks at each 5 minute block as it ends. If the block made a new 30 minute low while buying outweighed selling, you hear three notes and "Divergence at the low". If it made a new 30 minute high while selling outweighed buying, you hear "Divergence at the high". It needs 30 minutes of listening first. Like the failed sweep call, it describes the tape and does not predict it.
+
+All three are estimates worked out from the buy and sell colors in Time & Sales. TapeSquawk cannot see resting or hidden orders, so this is not iceberg detection.
 
 ## 9. Session callouts and session levels (Premium)
 
@@ -224,24 +240,13 @@ Open **Alert behavior** in Settings.
 
 | Preset | What it sets |
 |---|---|
-| Scalper | Min size 3, big size 15, price call every 5 points, sweep min 30, with sweeps, tape speed, absorption and delta on |
-| Calm | Min size 25, big size 50, price call every 25 points, sweep min 75, tape speed and delta calls off |
+| Scalper | Auto sizes on at **More sound**, price call every 5 points, with sweeps, tape speed, absorption and delta on |
+| Calm | Auto sizes on at **Less sound**, price call every 25 points, tape speed and delta calls off |
 | Alerts only | Tape sounds off. You hear price alerts and session callouts only. |
 
-Set things the way you like, then press **Save current as My preset** to add your own to the list.
+Scalper and Calm no longer carry fixed sizes, so they fit whichever market you picked. Set things the way you like, then press **Save current as My preset** to add your own to the list. A preset you saved in an older version keeps its own sizes and turns Auto sizes off when you use it.
 
-## 12. Prop firm discounts
-
-<img src="tut-discounts.png" width="300" alt="The prop firm discounts section">
-
-Click **Prop firm discounts** at the bottom of the panel to open the current offers.
-
-- Click the **code** to copy it.
-- Click **Get deal** to open the firm's site.
-
-These are affiliate links. TapeSquawk may earn a commission if you sign up through one, at no extra cost to you. Offers change, so check the firm's own site before you buy.
-
-## 13. If something goes wrong
+## 12. If something goes wrong
 
 | Problem | What to do |
 |---|---|
@@ -250,13 +255,15 @@ These are affiliate links. TapeSquawk may earn a commission if you sign up throu
 | You hear "Tape lost" | The Time & Sales window was closed or rebuilt. Press **Pick tape** again. Price alerts do not work until you do. |
 | Calls arrive late | Keep the trading tab visible. Browsers slow down hidden and minimized tabs. A separate window you can see is fine. |
 | Buys and sells sound the wrong way round | TapeSquawk reads the buy and sell colors in Time & Sales. Make sure the rows are colored. |
-| Nothing is picked up on your market | It is built for NQ and MNQ and needs prices with one or two decimal places. |
-| The panel is off the screen | Open Settings and press **Reset panel position**. |
+| Too much or too little sound | With Auto sizes on, change the list beside it to **Less sound** or **More sound**. With your own sizes, raise or lower **MIN SIZE** and **BIG SIZE**. |
+| The MIN SIZE and BIG SIZE boxes won't let you type | Auto sizes is on. Untick **Auto sizes** to type your own. |
+| Nothing is picked up on your market | It is tested on NQ and MNQ and needs prices with one or two decimal places. |
+| The panel is off the screen or in the way | Double-click its yellow header, or open Settings and press **Reset panel position**. |
 | Settings are missing on the other site | Settings, alerts and sound files are kept separately for Tradovate and NinjaTrader Web. Set them up once on each. |
 
 Still stuck? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues) or email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).
 
-Want new tutorials, updates and discounts by email? [Sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
+Want new tutorials and updates by email? [Sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
 
 ---
 
@@ -266,7 +273,7 @@ TapeSquawk is a sound tool only. It is read-only, it never places orders, and it
 
 ---
 
-## 14. TapeSquawk for Vest
+## 13. TapeSquawk for Vest
 
 TapeSquawk for Vest is a separate script for the Trades list on Vest Markets (next.vestmarkets.com). It is free, with nothing locked, so there is no Premium code to enter. Install it from the [README](README.md#install).
 
@@ -290,7 +297,7 @@ The **Book** tab has no trades to read, so the strip says "Open Trades" and wait
 
 ### The three numbers on Vest
 
-Vest shows size in dollars, so the sizes are dollar amounts. Type them as `25K`, `250K` or `1.5M`.
+Vest shows size in dollars, so the sizes are dollar amounts. Type them as `25K`, `250K` or `1.5M`. Auto sizes, failed sweep calls and divergence calls are not in the Vest script, so you set the sizes yourself.
 
 | Box | Starts at | What it means |
 |---|---|---|

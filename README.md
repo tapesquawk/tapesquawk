@@ -18,7 +18,8 @@ The two lists below are for Tradovate and NinjaTrader Web. On Vest everything in
 
 ### Free
 
-- Beeps for every print above your minimum size, with a different sound for buys and sells
+- **Auto sizes**: TapeSquawk counts what the tape you picked has been printing and sets the sizes for you, so it sounds right on NQ, MNQ or another market, at the open or overnight. You can still type your own
+- Beeps for every print above the minimum size, with a different sound for buys and sells
 - Voice callouts for big prints, for example "Buy 25 at 5 0 8"
 - Price calls each time price crosses your chosen step
 - Price alerts at levels you type in
@@ -28,8 +29,10 @@ The two lists below are for Tradovate and NinjaTrader Web. On Vest everything in
 ### Premium (one-time $15)
 
 - Sweep calls when several prints on one side hit within a short window
+- Failed sweep calls: a sweep pushes to a new 5 minute high or low, and 30 seconds later price is back where the sweep started. You hear "Buy sweep failed"
 - Absorption calls when heavy buying or selling at one price fails to push through it, for example "Sells absorbed 150 at 2 9 0"
 - Delta calls: buy size minus sell size, spoken every few minutes, with a live readout in the panel
+- Delta divergence calls: a new 30 minute low while buying outweighs selling, or a new 30 minute high while selling outweighs buying
 - Session callouts in New York time: Asia open, London killzone, silver bullets, the 8:30 news, the New York open and the cash close, with an optional heads-up before each
 - Session levels: arm the prior day, Asia, London and opening range highs and lows as alerts in one click
 - "Tape fast" and "Tape quiet" calls when the pace of prints changes
@@ -94,20 +97,9 @@ Tampermonkey checks this page for new versions and updates the script on its own
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
 - **On Vest, what it adds to the page.** The strip and one line under it inside the Book / Trades card, and a small support card beside Vest's discount code box when that box is empty. The card types the TapeSquawk code into the box only if you click **Use**. It never replaces a code that is already there, and it never applies a code, buys or submits anything. Settings turns the strip, the line and the card off.
-- **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The prop firm discount links and the small links at the bottom of the panel only open when you click them. They are plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
+- **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The small links at the bottom of the panel only open when you click them. They are plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js). Your Premium code is checked inside your browser and is never sent anywhere.
 - **Easy to remove.** Delete it from Tampermonkey at any time.
-
-## Prop firm discounts and affiliate links
-
-On Tradovate and NinjaTrader Web the panel has a **Prop firm discounts** line that opens a short list of offers, each with a promo code and a link. The Vest script shows Vest's offer only. These are affiliate links: TapeSquawk may earn a commission if you sign up through one, at no extra cost to you. Offers change, so check the firm's own site before you buy. TapeSquawk never plays spoken ads.
-
-| Firm | Offer | Code | Link |
-|---|---|---|---|
-| Bulenox | Up to 89% off qualification accounts | `TAPESQUAWK` | [Get deal](https://bulenox.com/member/aff/go/bobby992) |
-| Vest Markets | 2.5% off evaluation purchases | `ELTAPESQUAWK` | [Get deal](https://next.vestmarkets.com/r/eltapesquawk) |
-
-Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com?subject=TapeSquawk%20prop%20firm%20listing).
 
 ## Good to know
 
@@ -115,13 +107,16 @@ Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapes
 - TapeSquawk reads the trading web page, so a Tradovate, NinjaTrader or Vest update can break it until it is fixed.
 - It runs on the Tradovate web trader (trader.tradovate.com) and on the new NinjaTrader Web (web-trader.ninjatrader.com). Settings, alerts and sound files are kept separately for each site, so set them up once on each.
 - It needs the Time & Sales timestamp, price and size columns showing.
-- It is built for NQ and MNQ. It needs prices shown with one or two decimal places, so markets quoted another way (whole numbers, some currencies and treasuries) may not be picked up.
+- It is tested on NQ and MNQ. Auto sizes sets the sizes from whatever tape you pick, so other markets such as ES, MES or MGC should work too. It needs prices shown with one or two decimal places, so markets quoted another way (whole numbers, some currencies and treasuries) may not be picked up.
+- Auto sizes only changes how much you hear. It counts recent prints and aims for about 20 beeps and 3 spoken calls a minute. It needs under a minute of tape to settle and keeps adjusting through the day.
+- On Tradovate the panel starts in the order bar above the chart. Drag the yellow header to move it, and double-click the header to send it back.
 - Keep the trading tab visible. Browsers slow down hidden and minimized tabs, so calls can arrive late or not at all. A separate window you can see is fine.
 - After you reload the page, click anywhere on it once. Browsers block sound until you do.
 - If the Time & Sales window is closed or rebuilt, TapeSquawk says "Tape lost" and you need to press **Pick tape** again. Price alerts do not work until you do.
 - Premium is a one-time payment for the features listed above. It does not change the limits in this list.
 - Session levels (prior day, Asia, London, opening range) come only from prints TapeSquawk saw while the page was open. If it was closed for part of a session, check the levels against your chart and type over them in Settings.
-- Absorption and delta are estimates worked out from the buy and sell colors in Time & Sales. TapeSquawk cannot see resting or hidden orders, so this is not iceberg detection.
+- Absorption, delta and divergence are estimates worked out from the buy and sell colors in Time & Sales. TapeSquawk cannot see resting or hidden orders, so this is not iceberg detection.
+- Failed sweep and divergence calls describe what the tape just did. They do not predict what it does next.
 - Levels and alerts are for one market at a time. If you point Time & Sales at another market, clear them first.
 - On Vest it listens while the **Trades** tab is showing. On the **Book** tab it pauses, and it warns you out loud if a price alert is armed. Sizes there are dollars, so keep the box above the list on **USD**.
 - It is a sound tool only. It does not give trading advice.
@@ -129,7 +124,7 @@ Run a prop firm and want to be listed? Email [tapesquawk@gmail.com](mailto:tapes
 ## Support
 
 - How to use it: read the [tutorial](TUTORIAL.md).
-- Tutorials, updates and discounts by email: [sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
+- Tutorials and updates by email: [sign up here](https://forms.gle/Kef6KLPM1ohk3DDF6). It takes under a minute.
 - Found a problem or want a feature? [Open an issue](https://github.com/tapesquawk/tapesquawk/issues). If **Pick tape** says it can't find the tape, a debug report opens on screen. Check it for account details first, then include a screenshot of it, or email it instead.
 - Updates and demos: follow [@TapeSquawkApp](https://x.com/TapeSquawkApp) on X and [@tapesquawk](https://www.tiktok.com/@tapesquawk) on TikTok.
 - Business or private questions: [tapesquawk@gmail.com](mailto:tapesquawk@gmail.com).

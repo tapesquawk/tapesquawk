@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      4.8
-// @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
+// @version      5.0
+// @description  Stop watching. Start listening. Sound, voice, sweep, absorption, delta and divergence calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
 // @license      All rights reserved. Free for personal use only. See the LICENSE file in the repository.
@@ -34,16 +34,6 @@
   'use strict';
   if (document.getElementById('sqBox')) return; // never run two boxes
 
-  // ===== PROP FIRM DISCOUNTS: your affiliate offers. Add, change or remove entries only here =====
-  // firm = name shown, off = the green badge, line = one short sentence, code = promo code, link = your affiliate link
-  const DEALS = [
-    { firm: 'Bulenox', off: 'UP TO 89% OFF', line: 'Up to 89% off qualification accounts with the code below.',
-      code: 'TAPESQUAWK', link: 'https://bulenox.com/member/aff/go/bobby992' },
-    { firm: 'Vest Markets', off: '2.5% OFF', line: '2.5% off evaluation purchases with the code below.',
-      code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' }
-  ];
-  const CONTACT = 'tapesquawk@gmail.com'; // where firms write to be listed
-
   // ===== PREMIUM: one-time unlock. Free users get the basics, a code unlocks the rest =====
   const PREMIUM = {
     price: '$15',
@@ -51,7 +41,7 @@
     hash: '9ed084180a787600af05b308b95908b2ab7ae65a70f30bd5df17b165bafa050d' // fingerprint of the unlock code, so the code itself is not in this file
   };
 
-  const VERSION = '4.8';
+  const VERSION = '5.0';
   const KEY = 'tapeSquawk', LKEY = 'tapeSquawkLevels';
   const TIME = /\d{1,2}:\d{2}:\d{2}/;
   const PRICE = /^\d[\d,]*\.\d{1,2}$/;
@@ -63,14 +53,26 @@
     voiceName: '', buyVoice: '', sellVoice: '', buyPitch: 1, sellPitch: 1, sayWord: true,
     words: { buy: 'Buy', sell: 'Sell', sweep: 'sweep', alert: 'Alert' },
     theme: 'classic', synth: { type: 'sine', buy: 1100, sell: 330, ms: 50 },
-    sweeps: true, sweepMin: 40, sweepMs: 1000, speed: true, fastMult: 3,
-    absorb: true, absMin: 100, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
+    auto: true, autoLvl: 'normal',
+    sweeps: true, sweepMin: 40, sweepMs: 1000, speed: true, fastMult: 3, failSweep: true,
+    absorb: true, absMin: 30, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0, diverge: true,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
     alerts: [], pos: null, myPreset: null, key: ''
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('bobbySquawk') || '{}')); } catch (e) {}
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('bobbySquawk') || '{}') || {}; } catch (e) {}
+  Object.assign(cfg, saved);
+  // anyone who typed their own sizes before Auto sizes existed keeps them: Auto starts off for them
+  let autoNote = false;
+  if (!('auto' in saved) && 'min' in saved &&
+      (saved.min !== 5 || saved.big !== 25 || (saved.sweepMin || 40) !== 40 || (saved.absMin || 100) !== 100)) {
+    cfg.auto = false;
+    autoNote = true;
+  }
+  if (!('auto' in saved) && cfg.absMin === 100) cfg.absMin = DEF.absMin; // the old default was too high to ever be reached
+  if (!{ less: 1, normal: 1, more: 1 }[cfg.autoLvl]) cfg.autoLvl = 'normal';
   cfg.words = Object.assign({}, DEF.words, cfg.words);
   cfg.synth = Object.assign({}, DEF.synth, cfg.synth);
   cfg.evOff = cfg.evOff || {};
@@ -93,6 +95,112 @@
   let stamps = [], listenSince = 0, lastFast = 0, lastQuiet = 0, tickN = 0;
   const nearSet = new Set();
   let dTot = 0, dInt = 0, dBucket = null;
+  // failed sweeps and delta divergence: a short price history, kept only while listening
+  let secHist = [], sweepWatch = [], dvCur = null, dvHist = [];
+  const failCool = { '1': 0, '-1': 0 };
+  // failed sweep and divergence calls are rare, so they stay readable for a few seconds:
+  // ordinary print, sweep, delta and tape speed lines wait. Alerts and warnings never wait.
+  let holdUntil = 0;
+  const HOLD_MS = 6000;
+  const soft = text => { if (Date.now() >= holdUntil) status(text); };
+
+
+  // ---------- Auto sizes ----------
+  // Every market and every hour has its own normal print size: a 5 lot stands out on NQ at
+  // night and is noise on MNQ at the New York open. With Auto sizes on, the script counts what
+  // the tape printed in the last few minutes and sets MIN SIZE, BIG SIZE, the sweep size and the
+  // absorption size so the amount of sound stays about the same: roughly 20 beeps, 3 spoken
+  // calls and 1 sweep call a minute at "Normal". It only counts prints. It predicts nothing.
+  const AUTO_STEPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 750, 1000];
+  const AUTO = { win: 300, winLong: 600, bucket: 10, every: 15, warm: 45, minPrints: 30, tol: 1.4, low: 0.4, high: 2, beep: 20, voice: 3, sweep: 1 };
+  const AUTO_LEVEL = { less: 0.5, normal: 1, more: 2 };
+  let autoBk = [], autoT0 = 0, autoNext = 0, autoWant = '';
+  const av = { min: null, big: null, sweep: null, abs: null };
+  const autoOn = () => cfg.auto && av.min !== null;
+  const vMin = () => autoOn() ? av.min : cfg.min;
+  const vBig = () => autoOn() ? av.big : cfg.big;
+  const vSweep = () => autoOn() ? av.sweep : cfg.sweepMin;
+  const vAbs = () => autoOn() ? av.abs : cfg.absMin;
+  const autoUp = v => AUTO_STEPS.find(s => s >= v) || AUTO_STEPS[AUTO_STEPS.length - 1];
+  function autoReset() {
+    autoBk = [];
+    autoT0 = autoNext = 0;
+    autoWant = '';
+    av.min = av.big = av.sweep = av.abs = null;
+    if (typeof autoShow === 'function') autoShow();
+  }
+  // counts: Map of size -> how many. Per minute, how many were at least v
+  const autoRate = (counts, v, minutes) => { let n = 0; counts.forEach((c, z) => { if (z >= v) n += c; }); return n / minutes; };
+  // the smallest step, from floor up, that keeps the count at or under the target
+  function autoPick(counts, minutes, target, floor) {
+    for (const s of AUTO_STEPS) if (s >= floor && autoRate(counts, s, minutes) <= target * AUTO.tol) return s;
+    return AUTO_STEPS[AUTO_STEPS.length - 1];
+  }
+  function autoSet(mn, bg, sw) {
+    av.min = mn;
+    av.big = bg;
+    av.sweep = sw;
+    av.abs = Math.max(3, autoUp(sw * 0.7));
+    if (typeof autoShow === 'function') autoShow();
+  }
+  // a first estimate from the rows already on screen when the tape is picked
+  function autoSeed(rows) {
+    if (!cfg.auto || av.min !== null || rows.length < 15) return;
+    const ts = rows.map(r => r.t);
+    let span = (Math.max.apply(null, ts) - Math.min.apply(null, ts)) / 1000;
+    if (!(span > 0) || span > 3600) return; // the list crosses midnight, or has one time only
+    const minutes = Math.max(5, span) / 60, k = AUTO_LEVEL[cfg.autoLvl] || 1;
+    const sz = new Map();
+    rows.forEach(r => sz.set(r.size, (sz.get(r.size) || 0) + 1));
+    const low = Math.min.apply(null, rows.map(r => r.size));
+    const mn = autoPick(sz, minutes, AUTO.beep * k, Math.max.apply(null, AUTO_STEPS.filter(s => s <= low)));
+    const bg = autoPick(sz, minutes, AUTO.voice * k, autoUp(mn * 1.5 + 0.01));
+    autoSet(mn, bg, autoUp(bg * 3));
+  }
+  // every scan: what printed, and which bursts would have been one call
+  function autoAdd(bs, now) {
+    if (!autoT0) autoT0 = now;
+    const id = Math.floor(now / (AUTO.bucket * 1000));
+    let b = autoBk[autoBk.length - 1];
+    if (!b || b.id !== id) { b = { id, sz: new Map(), bt: new Map() }; autoBk.push(b); }
+    bs.forEach(x => {
+      let total = 0;
+      x.rows.forEach(r => { total += r.size; b.sz.set(r.size, (b.sz.get(r.size) || 0) + 1); });
+      if (x.rows.length > 1) b.bt.set(total, (b.bt.get(total) || 0) + 1);
+    });
+  }
+  // every 15 seconds: keep a size while its count is in a sensible range, otherwise pick again.
+  // After the first set, a new set has to come out the same twice in a row before it is used.
+  function autoTick(now) {
+    if (!root || !cfg.auto || !autoT0 || now < autoNext) return;
+    autoNext = now + AUTO.every * 1000;
+    const id = Math.floor(now / (AUTO.bucket * 1000));
+    while (autoBk.length && autoBk[0].id <= id - AUTO.winLong / AUTO.bucket) autoBk.shift();
+    const span = Math.min(AUTO.win, (now - autoT0) / 1000);
+    if (span < AUTO.warm) return;
+    const sz = new Map(), bt = new Map();
+    let n = 0;
+    autoBk.forEach(b => {
+      b.bt.forEach((c, z) => bt.set(z, (bt.get(z) || 0) + c));
+      if (b.id > id - AUTO.win / AUTO.bucket) b.sz.forEach((c, z) => { sz.set(z, (sz.get(z) || 0) + c); n += c; });
+    });
+    if (n < AUTO.minPrints) return;
+    const minutes = span / 60, minutesLong = Math.min(AUTO.winLong, (now - autoT0) / 1000) / 60;
+    const k = AUTO_LEVEL[cfg.autoLvl] || 1, tb = AUTO.beep * k, tv = AUTO.voice * k, tw = AUTO.sweep * k;
+    const inRange = (r, t) => r >= t * AUTO.low && r <= t * AUTO.high;
+    let low = Infinity;
+    sz.forEach((c, z) => { if (z < low) low = z; });
+    let mn = av.min, bg = av.big, sw = av.sweep;
+    if (mn === null || !inRange(autoRate(sz, mn, minutes), tb)) mn = autoPick(sz, minutes, tb, Math.max.apply(null, AUTO_STEPS.filter(s => s <= low)));
+    const fb = autoUp(mn * 1.5 + 0.01);
+    if (bg === null || bg < fb || !inRange(autoRate(sz, bg, minutes), tv)) bg = autoPick(sz, minutes, tv, fb);
+    const fs = autoUp(bg * 1.5 + 0.01);
+    if (sw === null || sw < fs || !inRange(autoRate(bt, sw, minutesLong), tw)) sw = autoPick(bt, minutesLong, tw, fs);
+    const want = mn + '|' + bg + '|' + sw;
+    if (want === av.min + '|' + av.big + '|' + av.sweep) { autoWant = ''; return; }
+    if (av.min === null || want === autoWant) { autoWant = ''; autoSet(mn, bg, sw); }
+    else autoWant = want;
+  }
 
   // ---------- sound ----------
   // buy / sell are note sequences, so a theme can be one beep or a little melody
@@ -177,10 +285,10 @@
 
   function beep(side, size) {
     const a = audio();
-    const big = size >= cfg.big;
+    const big = size >= vBig();
     const t = Math.max(a.currentTime, nextAt);
     if (!big && t - a.currentTime > 0.4) return; // never lag behind the tape
-    const level = big ? cfg.vol : cfg.vol * Math.min(1, 0.5 + 0.5 * size / cfg.big);
+    const level = big ? cfg.vol : cfg.vol * Math.min(1, 0.5 + 0.5 * size / vBig());
     const buf = customBuf(side, big);
     if (buf) {
       nextAt = t + Math.min(playBuf(buf, t, level, big ? 1.5 : 0.4), 0.3) + 0.01;
@@ -227,7 +335,7 @@
     if (muted) return;
     chime();
     setTimeout(() => say(text, true), 380);
-    status(text);
+    soft(text);
   }
 
   function alarm(hits) {
@@ -303,6 +411,8 @@
     if (alertPrev !== null && Math.abs(p - alertPrev) > alertPrev * 0.02) {
       alertPrev = p;
       nearSet.clear();
+      secHist = []; sweepWatch = []; dvCur = null; dvHist = [];
+      autoReset();
       status('Price jumped. Different market? Check your alerts and levels.');
       return;
     }
@@ -476,7 +586,7 @@
     c.vol += r.size;
     c.n++;
     // three or more prints, so one big trade alone is not called absorption
-    if (!c.hit && c.n >= 3 && c.vol >= cfg.absMin) c.hit = now;
+    if (!c.hit && c.n >= 3 && c.vol >= vAbs()) c.hit = now;
   }
 
   // called once the level has held for 2 seconds after the size was reached
@@ -500,6 +610,87 @@
     tone(c.side < 0 ? 523 : 392, 'triangle', t + 0.1, 0.14, cfg.vol);
     nextAt = t + 0.28;
     say((c.side < 0 ? 'Sells' : 'Buys') + ' absorbed ' + c.vol + ' at ' + spoken(c.price));
+  }
+
+
+  // ---------- failed sweeps ----------
+  // A sweep that pushes price to a new 5 minute high or low, and 30 seconds later price is back
+  // through where the sweep started. It describes what the tape just did. It is not a prediction.
+  const FAIL_LOOK = 300, FAIL_WAIT = 30000, FAIL_COOL = 60000;
+  function histAdd(price, now) {
+    const s = Math.floor(now / 1000), h = secHist[secHist.length - 1];
+    if (h && h.s === s) { if (price > h.hi) h.hi = price; if (price < h.lo) h.lo = price; }
+    else secHist.push({ s, hi: price, lo: price });
+    while (secHist.length && secHist[0].s < s - FAIL_LOOK) secHist.shift();
+  }
+  // called for each burst before its own prints join the history
+  function watchSweep(b, now) {
+    if (!pro || !cfg.failSweep || !cfg.sweeps || b.rows.length < 2) return;
+    const total = b.rows.reduce((s, r) => s + r.size, 0);
+    if (total < vSweep() || new Set(b.rows.map(r => r.price)).size < 2) return;
+    // needs at least a minute of prints to call something a new high or low
+    if (secHist.length < 5 || secHist[0].s > Math.floor(now / 1000) - 60) return;
+    const first = b.rows[0].price, last = b.rows[b.rows.length - 1].price;
+    const fresh = b.side > 0 ? last > Math.max.apply(null, secHist.map(h => h.hi)) : last < Math.min.apply(null, secHist.map(h => h.lo));
+    if (fresh) sweepWatch.push({ side: b.side, first, last, total, t: now });
+  }
+  function failCheck(now) {
+    if (!sweepWatch.length) return;
+    sweepWatch = sweepWatch.filter(w => {
+      if (now - w.t < FAIL_WAIT) return true;
+      // a late timer (hidden tab) must not call it long after the fact
+      if (now - w.t < FAIL_WAIT + 5000 && lastPrice !== null && (w.side > 0 ? lastPrice < w.first : lastPrice > w.first)) callFail(w, now);
+      return false;
+    });
+  }
+  function callFail(w, now) {
+    if (!pro || !cfg.failSweep || now < failCool[w.side]) return;
+    failCool[w.side] = now + FAIL_COOL; // one call a minute per side
+    const word = w.side > 0 ? wd('buy') : wd('sell');
+    status(word.toUpperCase() + ' ' + wd('sweep').toUpperCase() + ' FAILED @ ' + lastPrice.toFixed(2));
+    holdUntil = Date.now() + HOLD_MS;
+    if (!cfg.on || muted) return;
+    const t = Math.max(audio().currentTime, nextAt);
+    tone(w.side > 0 ? 660 : 440, 'triangle', t, 0.09, cfg.vol);
+    tone(w.side > 0 ? 440 : 660, 'triangle', t + 0.1, 0.14, cfg.vol);
+    nextAt = t + 0.28;
+    say(word + ' ' + wd('sweep') + ' failed');
+  }
+
+  // ---------- delta divergence ----------
+  // A 5 minute block that makes a new 30 minute low while buying outweighs selling, or a new
+  // 30 minute high while selling outweighs buying. An estimate from the Time & Sales colors.
+  const DV_MS = 300000, DV_BACK = 6;
+  function dvPrint(r, now) {
+    const b = Math.floor(now / DV_MS);
+    if (dvCur && dvCur.b !== b) dvClose();
+    if (!dvCur) dvCur = { b, hi: r.price, lo: r.price, d: 0 };
+    if (r.price > dvCur.hi) dvCur.hi = r.price;
+    if (r.price < dvCur.lo) dvCur.lo = r.price;
+    dvCur.d += r.side * r.size;
+  }
+  // the current block has ended: compare it with the six blocks before it
+  function dvClose() {
+    const c = dvCur;
+    dvCur = null;
+    if (!c) return;
+    const past = dvHist.filter(h => h.b >= c.b - DV_BACK && h.b < c.b);
+    dvHist.push(c);
+    while (dvHist.length > DV_BACK + 1) dvHist.shift();
+    if (!pro || !cfg.diverge || past.length < DV_BACK) return; // needs 30 minutes of tape with no empty block
+    if (c.lo < Math.min.apply(null, past.map(h => h.lo)) && c.d > 0) callDiverge('low', c);
+    else if (c.hi > Math.max.apply(null, past.map(h => h.hi)) && c.d < 0) callDiverge('high', c);
+  }
+  function callDiverge(where, c) {
+    status('DIVERGENCE: new 30 min ' + where + ', delta ' + signed(c.d));
+    holdUntil = Date.now() + HOLD_MS;
+    if (!cfg.on || muted) return;
+    const t = Math.max(audio().currentTime, nextAt);
+    tone(587, 'triangle', t, 0.1, cfg.vol);
+    tone(587, 'triangle', t + 0.14, 0.1, cfg.vol);
+    tone(where === 'low' ? 784 : 440, 'triangle', t + 0.28, 0.18, cfg.vol);
+    nextAt = t + 0.5;
+    say('Divergence at the ' + where);
   }
 
   // ---------- delta (buy size minus sell size) ----------
@@ -531,6 +722,9 @@
       sessionCalls(n);
       speedCheck();
       absCheck(Date.now());
+      failCheck(Date.now());
+      if (dvCur && Math.floor(Date.now() / DV_MS) !== dvCur.b) dvClose();
+      autoTick(Date.now());
       deltaCheck();
       if (lvDirty) saveLv();
       if (++tickN % 5 === 0 && $('sqLevels').open) drawLevels();
@@ -651,18 +845,18 @@
     const total = b.rows.reduce((s, r) => s + r.size, 0);
     const last = b.rows[b.rows.length - 1];
     const word = (b.side > 0 ? wd('buy') : wd('sell')).toUpperCase();
-    if (pro && cfg.sweeps && b.rows.length > 1 && total >= cfg.sweepMin) {
+    if (pro && cfg.sweeps && b.rows.length > 1 && total >= vSweep()) {
       const sweep = new Set(b.rows.map(r => r.price)).size > 1; // several price levels taken
-      if (sweep) sweepSound(b.side); else beep(b.side, cfg.big);
+      if (sweep) sweepSound(b.side); else beep(b.side, vBig());
       say(phrase(b.side, total, last.price, sweep ? ' ' + wd('sweep') : ''), false, b.side);
-      status(word + ' ' + total + (sweep ? ' ' + wd('sweep').toUpperCase() : '') + ' @ ' + last.price.toFixed(2));
+      soft(word + ' ' + total + (sweep ? ' ' + wd('sweep').toUpperCase() : '') + ' @ ' + last.price.toFixed(2));
       return;
     }
     b.rows.forEach(r => {
-      if (r.size < cfg.min) return;
+      if (r.size < vMin()) return;
       beep(b.side, r.size);
-      if (r.size >= cfg.big) say(phrase(b.side, r.size, r.price), false, b.side);
-      status(word + ' ' + r.size + ' @ ' + r.price.toFixed(2));
+      if (r.size >= vBig()) say(phrase(b.side, r.size, r.price), false, b.side);
+      soft(word + ' ' + r.size + ' @ ' + r.price.toFixed(2));
     });
   }
 
@@ -671,6 +865,7 @@
     if (!root.isConnected) { tapeLost(); return; }
     const cur = readRows(root);
     if (!cur.length) return;
+    if (!prev.length) autoSeed(cur);
     const fresh = newRows(cur);
     prev = cur.map(r => r.key);
     if (!fresh.length) return;
@@ -681,10 +876,15 @@
       dTot += row.side * row.size;
       dInt += row.side * row.size;
       if (pro && cfg.absorb) absPrint(row, now);
+      dvPrint(row, now);
       trackLevels(row.price, ny);
       checkAlerts(row.price);
     }
-    if (cfg.on && !muted) bursts(fresh).forEach(callBurst);
+    const bs = bursts(fresh);
+    bs.forEach(b => watchSweep(b, now)); // before these prints join the price history
+    fresh.forEach(r => histAdd(r.price, now));
+    autoAdd(bs, now);
+    if (cfg.on && !muted) bs.forEach(callBurst);
     priceCall(fresh[fresh.length - 1].price);
   }
 
@@ -705,6 +905,8 @@
     lastPrice = lastLevel = lastMark = alertPrev = null;
     absMap.clear();
     absCool.clear();
+    secHist = []; sweepWatch = []; dvCur = null; dvHist = [];
+    autoReset();
     dTot = dInt = 0;
     dBucket = null;
     drawDelta();
@@ -784,16 +986,20 @@
       hChk('sqSweeps', 'Group sweeps into one call') +
       hNum('sqSweepMin', 'Sweep min size', 'min="2"') +
       hNum('sqSweepMs', 'Group window (ms)', 'min="100" max="5000"') +
+      hChk('sqFail', 'Failed sweep calls') +
+      '<div class="sqSub">A sweep to a new 5 minute high or low that is back at its start 30 seconds later. It describes the tape. It does not predict it.</div>' +
       hChk('sqSpeed', 'Tape fast / quiet calls') +
       hNum('sqFastMult', 'Fast = times normal', 'min="1.5" step="0.5"'), '', true) +
     hGrp('Absorption and delta',
       '<div class="sqSub">Estimates from the Time &amp; Sales colors. The script cannot see resting or hidden orders, so this is not iceberg detection.</div>' +
       hChk('sqAbs', 'Absorption calls') +
-      hNum('sqAbsMin', 'Size traded at one price', 'min="5"') +
+      hNum('sqAbsMin', 'Size traded at one price', 'min="3"') +
       hNum('sqAbsSec', 'Within (seconds)', 'min="1" max="60"') +
       hChk('sqDeltaOn', 'Delta calls') +
       hNum('sqDeltaMin', 'Say delta every (minutes)', 'min="1" max="60"') +
-      hNum('sqDeltaBig', 'Only if at least (0 = always)', 'min="0"'), '', true) +
+      hNum('sqDeltaBig', 'Only if at least (0 = always)', 'min="0"') +
+      hChk('sqDiv', 'Delta divergence calls') +
+      '<div class="sqSub">A new 30 minute low with more buying than selling in the last 5 minutes, or a new 30 minute high with more selling than buying.</div>', '', true) +
     hGrp('Session callouts (New York time)',
       hChk('sqSessions', 'Session callouts') +
       hNum('sqLead', 'Warn me this many minutes before', 'min="0" max="30"') +
@@ -813,22 +1019,9 @@
   // the tagline lives in the header, under the brand name, so it still shows when collapsed
   const box = document.createElement('div');
   box.id = 'sqBox';
-  // the discounts section: one closed line that opens a card per firm; "coming soon" while the list is empty
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const adHtml = !DEALS.length
-    ? '<a class="sqAd" href="mailto:' + CONTACT + '?subject=TapeSquawk%20prop%20firm%20listing" target="_blank" rel="noopener">' +
-      '<small>PROP FIRM DISCOUNTS</small><b>Coming soon \u00b7 Run a prop firm? Email us</b></a>'
-    : '<details id="sqDeals"><summary><span>PROP FIRM DISCOUNTS<small>' + DEALS.length + (DEALS.length === 1 ? ' offer' : ' offers') + '</small></span></summary>' +
-      DEALS.map(d =>
-        '<div class="sqDeal"><div><b>' + esc(d.firm) + '</b><i>' + esc(d.off) + '</i></div>' +
-        '<p>' + esc(d.line) + '</p>' +
-        '<div><span>Code <button class="sqCode" title="Click to copy">' + esc(d.code) + '</button></span>' +
-        '<a href="' + esc(d.link) + '" target="_blank" rel="noopener sponsored">Get deal</a></div></div>').join('') +
-      '<p class="sqFine">Affiliate links. TapeSquawk may earn a commission if you sign up. Offers change, so check the firm\u2019s site.</p></details>';
-
   box.innerHTML =
-    '<div class="sqHead" id="sqHead" title="Drag to move">' +
-    '<div class="sqBrand">' + LOGO + '<div class="sqTxt"><div class="sqName">TAPE<span>SQUAWK</span></div>' +
+    '<div class="sqHead" id="sqHead" title="Drag to move. Double-click to send it back to its default spot.">' +
+    '<div class="sqBrand">' + LOGO + '<div class="sqTxt"><div class="sqName">TAPE<span>SQUAWK</span><sup>\u2122</sup></div>' +
     '<div class="sqTag">Stop watching. <span>Start listening.</span></div></div></div>' +
     '<div class="sqTools">' +
     '<button class="sqIcon" id="sqMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
@@ -842,13 +1035,15 @@
     '<label class="sqF"><span>MIN SIZE</span><input type="number" id="sqMin" min="1"></label>' +
     '<label class="sqF"><span>BIG SIZE</span><input type="number" id="sqBig" min="1"></label>' +
     '<label class="sqF" title="Points. 0 turns it off."><span>CALL EVERY</span><input type="number" id="sqStep" min="0"></label></div>' +
+    '<div class="sqRow"><label class="sqTog" title="Sets MIN SIZE, BIG SIZE, the sweep size and the absorption size from the tape you picked, and keeps adjusting. Untick to type your own.">Auto sizes<input type="checkbox" id="sqAuto"></label>' +
+    '<select id="sqAutoLvl" title="How much sound Auto sizes aims for"><option value="less">Less sound</option><option value="normal">Normal</option><option value="more">More sound</option></select></div>' +
     '<div class="sqSec">PRICE ALERTS</div>' +
     '<div class="sqRow"><input type="number" id="sqAlertPrice" step="0.25" placeholder="Price">' +
     '<button id="sqAlertAdd">Add alert</button></div>' +
     '<button id="sqArm" class="sqPro">Arm session levels</button>' +
     '<div id="sqAlerts"></div>' +
     '<div id="sqUp"><b>Premium feature</b>' +
-    '<span>A one-time ' + PREMIUM.price + ' unlocks sweep, absorption and delta calls, session callouts and levels, ' +
+    '<span>A one-time ' + PREMIUM.price + ' unlocks sweep, failed sweep, absorption, delta and divergence calls, session callouts and levels, ' +
     'your own sounds, voices and wording, and presets.</span>' +
     '<div class="sqRow"><a class="sqBtn" href="' + PREMIUM.link + '" target="_blank" rel="noopener">Get Premium</a>' +
     '<button id="sqUpCode">I have a code</button></div>' +
@@ -856,9 +1051,8 @@
     '<div id="sqStatus">Press Pick tape</div>' +
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
-    adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Tradovate or NinjaTrader.<br>' +
-    '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
+    '\u00a9 2026 TapeSquawk\u2122. Personal use only.<br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk/blob/main/TUTORIAL.md" target="_blank" rel="noopener">Tutorial</a> \u00b7 ' +
     '<a href="https://forms.gle/Kef6KLPM1ohk3DDF6" target="_blank" rel="noopener">Get updates by email</a><br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
@@ -877,6 +1071,7 @@
     '#sqBox .sqTxt{min-width:0}' +
     '#sqBox .sqName{font:900 19px "Arial Black",Arial,sans-serif;line-height:1.1;color:#fff;white-space:nowrap}' +
     '#sqBox .sqName span,#sqBox .sqTag span{color:#ffd60a}' +
+    '#sqBox .sqName sup{position:relative;top:2px;margin-left:1px;font:bold 8px Arial,sans-serif;color:#ffd60a;vertical-align:top}' +
     '#sqBox .sqTag{margin-top:2px;font-size:9px;font-weight:bold;line-height:1.3;white-space:nowrap}' +
     '#sqBox .sqTools{display:flex;flex-direction:column;gap:3px}' +
     '#sqBox #sqBody{display:grid;gap:6px;padding:8px}' +
@@ -899,23 +1094,11 @@
     '#sqBox.live #sqStatus::before{background:#2fdc6a}' +
     '#sqBox #sqDelta{font-size:10px;text-align:center;color:#aab4c8}' +
     '#sqBox #sqDelta:empty{display:none}' +
+    '#sqBox select#sqAutoLvl{height:28px;margin:0;padding:0 6px;border:1px solid #3a4a72;border-radius:7px;font-weight:bold;color:#fff!important;background:#0b142b!important}' +
+    '#sqBox select#sqAutoLvl:disabled{opacity:.45}' +
+    '#sqBox input.sqAutoSet{opacity:.75;border-style:dashed!important;cursor:not-allowed}' +
     '#sqBox .sqNote{font-size:8.5px;line-height:1.3;text-align:center;color:#aab4c8}' +
     '#sqBox .sqNote a{color:#ffd60a}' +
-    '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
-    '#sqBox details#sqDeals{padding:0;border:1px solid #ffd60a;border-radius:8px;background:#0b142b}' +
-    '#sqBox #sqDeals>summary{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;list-style:none;font-size:10px;letter-spacing:.06em}' +
-    '#sqBox #sqDeals>summary::-webkit-details-marker{display:none}' +
-    '#sqBox #sqDeals>summary small{display:block;margin-top:2px;font-size:9.5px;font-weight:normal;letter-spacing:0;color:#aab4c8}' +
-    '#sqBox #sqDeals>summary::after{content:"\\203A";font-size:17px;line-height:1;transition:transform .15s}' +
-    '#sqBox #sqDeals[open]>summary::after{transform:rotate(90deg)}' +
-    '#sqBox .sqDeal{display:grid;gap:5px;margin:0 6px 6px;padding:8px 9px;border:1px solid #3a4a72;border-radius:8px}' +
-    '#sqBox .sqDeal>div{display:flex;justify-content:space-between;align-items:center;gap:6px}' +
-    '#sqBox .sqDeal b{font-size:12.5px}' +
-    '#sqBox .sqDeal i{padding:2px 6px;border-radius:4px;background:#2fdc6a;color:#000;font-size:9px;font-style:normal;font-weight:bold;white-space:nowrap}' +
-    '#sqBox .sqDeal p{margin:0;font-size:10px;line-height:1.3;color:#aab4c8}' +
-    '#sqBox .sqDeal span{font-size:10px;color:#aab4c8}' +
-    '#sqBox .sqDeal a{color:#ffd60a;font-size:11px;font-weight:bold}' +
-    '#sqBox p.sqFine{margin:0 9px 7px;font-size:9px;line-height:1.35;color:#aab4c8}' +
     '#sqBox #sqUp{display:none;gap:6px;padding:8px;border:2px solid #2fdc6a;border-radius:8px;background:#0b142b;line-height:1.35}' +
     '#sqBox #sqUp.open{display:grid}' +
     '#sqBox #sqUp b{font-size:12px;color:#2fdc6a}' +
@@ -932,14 +1115,11 @@
     'border-radius:4px;background:#2fdc6a;color:#000;font-size:8px;font-weight:bold;letter-spacing:.06em}' +
     '#sqBox:not(.pro) div.sqPro::before{display:inline-block;margin:0 0 2px}' +
     '#sqBox:not(.pro) .sqPro :is(input,select,button){pointer-events:none}' +
-    '#sqBox a.sqAd small{display:block;font-size:8.5px;letter-spacing:.06em;color:#aab4c8}' +
-    '#sqBox a.sqAd b{font-size:11px;color:#ffd60a}' +
     '#sqBox button{background:#ffd60a!important;color:#000!important;border:0!important;' +
     'border-radius:7px;padding:5px 8px;font-weight:bold;cursor:pointer}' +
     '#sqBox .sqHead button.sqIcon{width:26px;height:17px;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;' +
     'background:#14213d!important;color:#ffd60a!important}' +
     '#sqBox button#sqArm{background:transparent!important;color:#ffd60a!important;border:2px solid #ffd60a!important}' +
-    '#sqBox button.sqCode{padding:2px 6px;border:1px dashed #ffd60a!important;border-radius:4px;background:transparent!important;color:#fff!important;font:bold 10px Consolas,monospace}' +
     '#sqBox label{color:#fff!important;text-transform:none!important;margin:0}' +
     '#sqBox input[type=number]{width:60px;color:#000!important;background:#fff!important}' +
     '#sqBox .sqF input[type=number]{width:100%;height:28px;text-align:center;font-size:13px;font-weight:bold;' +
@@ -1028,17 +1208,6 @@
   $('sqKey').onkeydown = e => { if (e.key === 'Enter') $('sqKeyGo').click(); };
   $('sqKeyOff').onclick = () => { cfg.key = ''; save(); applyPro(false); status('Premium code removed'); };
 
-  // ---------- prop firm discounts ----------
-  if ($('sqDeals')) $('sqDeals').addEventListener('toggle', keepOnScreen);
-  box.querySelectorAll('.sqCode').forEach(b => {
-    b.onclick = () => {
-      const code = b.textContent;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => status('Code ' + code + ' copied')).catch(() => status('Code: ' + code));
-      } else status('Code: ' + code);
-    };
-  });
-
   // ---------- drag to move ----------
   function place(x, y) {
     x = Math.min(Math.max(0, x), Math.max(0, innerWidth - box.offsetWidth));
@@ -1053,28 +1222,92 @@
     const r = box.getBoundingClientRect();
     place(r.left, r.top);
   }
-  if (cfg.pos) place(cfg.pos.x, cfg.pos.y);
-  window.addEventListener('resize', keepOnScreen);
-
   const head = $('sqHead');
+
+  // ---------- default spot ----------
+  // With no saved position the panel docks in Tradovate's order bar above the chart, a little
+  // left of the price scale. Opened from there it covers empty chart space, not the newest
+  // candles and not the prices. If that bar is not on screen, or the panel would sit on its
+  // buttons, the panel stays in the bottom right corner. Dragging it saves the new spot.
+  const DOCK_GAP = 130;
+  let docked = false, dockTries = 0;
+  function findOrderBar() {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const el = n.parentElement;
+      if (!el || box.contains(el) || !/^\s*Exit at Mkt/i.test(n.textContent)) continue;
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height) continue; // a hidden copy
+      // climb to the bar itself: the last parent that is still one row tall
+      let bar = el;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (p.getBoundingClientRect().height > Math.max(140, b.height * 4)) break;
+        bar = p;
+      }
+      // the right edge of everything with text in the bar, so the panel never sits on a control
+      let used = b.right;
+      const tw = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+      let t;
+      while ((t = tw.nextNode())) {
+        if (!t.textContent.trim() || !t.parentElement) continue;
+        const r = t.parentElement.getBoundingClientRect();
+        if (r.width && r.right > used) used = r.right;
+      }
+      return { rect: bar.getBoundingClientRect(), used };
+    }
+    return null;
+  }
+  function dock() {
+    if (cfg.pos) return true;
+    const f = findOrderBar();
+    const x = f ? f.rect.right - DOCK_GAP - box.offsetWidth : -1;
+    if (!f || x < f.used + 48 || x < 0) {
+      if (docked) { docked = false; box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
+      return false;
+    }
+    place(x, f.rect.top + Math.max(2, (f.rect.height - head.offsetHeight) / 2 - 2));
+    docked = true;
+    return true;
+  }
+  if (cfg.pos) place(cfg.pos.x, cfg.pos.y);
+  else {
+    // the trading page builds itself over a few seconds, so look for the bar for a while
+    const dockTimer = setInterval(() => { if (cfg.pos || dock() || ++dockTries >= 20) clearInterval(dockTimer); }, 1000);
+    dock();
+  }
+  window.addEventListener('resize', () => { if (!cfg.pos && docked) dock(); keepOnScreen(); });
+
   head.onpointerdown = e => {
     if (e.button || e.target.closest('button')) return;
     const r = box.getBoundingClientRect();
     const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    let moved = false;
     head.setPointerCapture(e.pointerId);
-    head.onpointermove = m => place(m.clientX - dx, m.clientY - dy);
+    head.onpointermove = m => {
+      if (!moved && Math.abs(m.clientX - e.clientX) + Math.abs(m.clientY - e.clientY) < 4) return; // a click, not a drag
+      moved = true;
+      place(m.clientX - dx, m.clientY - dy);
+    };
     head.onpointerup = () => {
       head.onpointermove = head.onpointerup = null;
+      if (!moved) return;
       const b = box.getBoundingClientRect();
       cfg.pos = { x: b.left, y: b.top };
+      docked = false;
       save();
     };
   };
-  $('sqReset').onclick = () => {
+  function resetPos() {
     cfg.pos = null;
     save();
+    docked = false;
     box.style.left = box.style.top = box.style.right = box.style.bottom = '';
-  };
+    dock();
+    status('Panel is back in its default spot');
+  }
+  $('sqReset').onclick = resetPos;
+  head.ondblclick = e => { if (!e.target.closest('button')) resetPos(); };
 
   // ---------- settings ----------
   const syncs = [];
@@ -1095,9 +1328,9 @@
 
   function sampleTape() {
     audio();
-    beep(1, cfg.min);
-    beep(-1, cfg.min);
-    beep(1, cfg.big);
+    beep(1, vMin());
+    beep(-1, vMin());
+    beep(1, vBig());
   }
   bind('sqOn', () => cfg.on, v => { cfg.on = v; });
   bind('sqVoice', () => cfg.voice, v => { cfg.voice = v; });
@@ -1116,6 +1349,8 @@
   bind('sqWSell', () => cfg.words.sell, v => { cfg.words.sell = v.trim() || DEF.words.sell; });
   bind('sqWSweep', () => cfg.words.sweep, v => { cfg.words.sweep = v.trim() || DEF.words.sweep; });
   bind('sqWAlert', () => cfg.words.alert, v => { cfg.words.alert = v.trim() || DEF.words.alert; });
+  bind('sqAuto', () => cfg.auto, v => { cfg.auto = v; autoWant = ''; autoNext = 0; absMap.clear(); autoShow(); });
+  bind('sqAutoLvl', () => cfg.autoLvl, v => { cfg.autoLvl = AUTO_LEVEL[v] ? v : 'normal'; autoWant = ''; autoNext = 0; });
   bind('sqMin', () => cfg.min, v => { cfg.min = atLeast(1, v); });
   bind('sqBig', () => cfg.big, v => { cfg.big = atLeast(1, v); });
   bind('sqStep', () => cfg.step, v => { cfg.step = atLeast(0, v, 0); lastLevel = lastMark = null; });
@@ -1124,12 +1359,29 @@
   bind('sqSweepMs', () => cfg.sweepMs, v => { cfg.sweepMs = atLeast(100, v, 1000); });
   bind('sqSpeed', () => cfg.speed, v => { cfg.speed = v; });
   bind('sqFastMult', () => cfg.fastMult, v => { cfg.fastMult = atLeast(1.5, v, 3); });
+  bind('sqFail', () => cfg.failSweep, v => { cfg.failSweep = v; sweepWatch = []; });
   bind('sqAbs', () => cfg.absorb, v => { cfg.absorb = v; absMap.clear(); });
-  bind('sqAbsMin', () => cfg.absMin, v => { cfg.absMin = atLeast(5, v, 100); });
+  bind('sqAbsMin', () => cfg.absMin, v => { cfg.absMin = atLeast(3, v, 30); });
   bind('sqAbsSec', () => cfg.absSec, v => { cfg.absSec = Math.min(60, atLeast(1, v, 5)); });
   bind('sqDeltaOn', () => cfg.delta, v => { cfg.delta = v; });
   bind('sqDeltaMin', () => cfg.deltaMin, v => { cfg.deltaMin = Math.min(60, Math.round(atLeast(1, v, 5))); dBucket = null; dInt = 0; drawDelta(); });
   bind('sqDeltaBig', () => cfg.deltaBig, v => { cfg.deltaBig = atLeast(0, v, 0); });
+  bind('sqDiv', () => cfg.diverge, v => { cfg.diverge = v; });
+  // with Auto sizes on, the four size boxes show what Auto chose and cannot be typed in
+  function autoShow() {
+    [['sqMin', 'min', 'min'], ['sqBig', 'big', 'big'], ['sqSweepMin', 'sweep', 'sweepMin'], ['sqAbsMin', 'abs', 'absMin']].forEach(a => {
+      const el = $(a[0]);
+      el.disabled = !!cfg.auto;
+      el.classList.toggle('sqAutoSet', !!cfg.auto);
+      el.title = cfg.auto ? 'Set by Auto sizes. Untick Auto sizes to type your own.' : '';
+      el.placeholder = cfg.auto ? '\u2026' : '';
+      el.value = cfg.auto ? (av[a[1]] === null ? '' : av[a[1]]) : cfg[a[2]];
+    });
+    $('sqAutoLvl').disabled = !cfg.auto;
+  }
+  syncs.push(autoShow);
+  autoShow();
+  if (autoNote) status('New: Auto sizes. It is off because you set your own sizes.');
   bind('sqSessions', () => cfg.sessions, v => { cfg.sessions = v; });
   bind('sqLead', () => cfg.lead, v => { cfg.lead = atLeast(0, v, 0); });
   bind('sqHour', () => cfg.hourDone, v => { cfg.hourDone = v; });
@@ -1152,11 +1404,12 @@
 
   // presets change how it behaves, not how it sounds
   const PRESETS = {
-    scalper: { label: 'Scalper', on: true, min: 3, big: 15, step: 5, sweeps: true, sweepMin: 30, speed: true, absorb: true, delta: true },
-    calm:    { label: 'Calm', on: true, min: 25, big: 50, step: 25, sweeps: true, sweepMin: 75, speed: false, absorb: true, delta: false },
+    // Scalper and Calm no longer carry fixed sizes: they set how much sound Auto sizes aims for, so they fit any market
+    scalper: { label: 'Scalper', on: true, auto: true, autoLvl: 'more', step: 5, sweeps: true, speed: true, absorb: true, delta: true },
+    calm:    { label: 'Calm', on: true, auto: true, autoLvl: 'less', step: 25, sweeps: true, speed: false, absorb: true, delta: false },
     alerts:  { label: 'Alerts only', on: false, step: 0, sweeps: false, speed: false, absorb: false, delta: false }
   };
-  const PRESET_KEYS = ['on', 'min', 'big', 'step', 'sweeps', 'sweepMin', 'speed', 'sessions', 'sayPrice', 'absorb', 'delta'];
+  const PRESET_KEYS = ['on', 'auto', 'autoLvl', 'min', 'big', 'step', 'sweeps', 'sweepMin', 'failSweep', 'speed', 'sessions', 'sayPrice', 'absorb', 'absMin', 'delta', 'diverge'];
   function fillPresets() {
     const s = $('sqPreset');
     s.innerHTML = '<option value="">Choose a preset</option>';
@@ -1170,8 +1423,12 @@
     e.target.value = '';
     const p = k === 'mine' ? cfg.myPreset : PRESETS[k];
     if (!p) return;
-    PRESET_KEYS.concat(['sweepMin']).forEach(key => { if (key in p) cfg[key] = p[key]; });
+    PRESET_KEYS.forEach(key => { if (key in p) cfg[key] = p[key]; });
+    if (!('auto' in p) && ('min' in p || 'big' in p)) cfg.auto = false; // a preset saved before Auto sizes carries its own sizes
     lastLevel = lastMark = null;
+    absMap.clear();
+    autoWant = '';
+    autoNext = 0;
     save();
     syncs.forEach(f => f());
     status('Preset: ' + label);
@@ -1200,7 +1457,7 @@
   }
   fillVoices();
   speechSynthesis.onvoiceschanged = fillVoices;
-  const sampleVoice = side => say(phrase(side < 0 ? -1 : 1, cfg.big, 30508.5), true, side);
+  const sampleVoice = side => say(phrase(side < 0 ? -1 : 1, vBig(), 30508.5), true, side);
   voiceIds.forEach(([id, key], i) => bind(id, () => cfg[key], v => { cfg[key] = v; sampleVoice(i === 0 ? 0 : i === 1 ? 1 : -1); }));
 
   // ---------- mute ----------
@@ -1225,8 +1482,8 @@
 
   $('sqTest').onclick = () => {
     sampleTape();
-    say(phrase(1, cfg.big, 30508.5), false, 1);
-    setTimeout(() => say(phrase(-1, cfg.big, 30508.5), false, -1), 2200);
+    say(phrase(1, vBig(), 30508.5), false, 1);
+    setTimeout(() => say(phrase(-1, vBig(), 30508.5), false, -1), 2200);
   };
 
   // ---------- your own sound files ----------
@@ -1484,7 +1741,9 @@
       }
       root = el;
       box.classList.add('live');
-      prev = readRows(root).map(r => r.key);
+      const first = readRows(root);
+      autoSeed(first); // a first estimate from the rows already showing
+      prev = first.map(r => r.key);
       stamps = [];
       listenSince = Date.now();
       obs = new MutationObserver(schedule);
