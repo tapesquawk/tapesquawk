@@ -1267,10 +1267,12 @@
     }
     return null;
   }
+  let dockWhy = '';
   function dock() {
     if (cfg.pos) return true;
     const f = findOrderBar();
     const x = f ? f.rect.right - DOCK_GAP - box.offsetWidth : -1;
+    dockWhy = !f ? 'no order bar found on this page' : 'no room in the order bar (edge ' + Math.round(f.rect.right) + ', controls end ' + Math.round(f.used) + ', panel ' + box.offsetWidth + ')';
     if (!f || x < f.used + 48 || x < 0) {
       if (docked) { docked = false; box.style.left = box.style.top = box.style.right = box.style.bottom = ''; }
       return false;
@@ -1312,8 +1314,7 @@
     save();
     docked = false;
     box.style.left = box.style.top = box.style.right = box.style.bottom = '';
-    dock();
-    status('Panel is back in its default spot');
+    status(dock() ? 'Panel is back in its default spot' : 'Default spot is the corner: ' + dockWhy);
   }
   $('sqReset').onclick = resetPos;
   head.ondblclick = e => { if (!e.target.closest('button')) resetPos(); };
