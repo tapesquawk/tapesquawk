@@ -12,6 +12,9 @@ On Tradovate and NinjaTrader Web the basic version is free, and a one-time $15 P
 
 It is read-only. It never places, changes or cancels orders.
 
+**Also from TapeSquawk: [SessionSquawk](https://tapesquawk.github.io/sessionsquawk/) — a trading clock that talks.**
+It calls the killzones, macro windows and Silver Bullet hours out loud, so your eyes stay on the chart. Free, nothing to install, nothing to sign up for. It opens as a web page and sends nothing anywhere.
+
 ## What it does
 
 The two lists below are for Tradovate and NinjaTrader Web. On Vest everything in both lists is free.
