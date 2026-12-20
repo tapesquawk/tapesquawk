@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk
 // @namespace    tapesquawk
-// @version      5.0.1
+// @version      5.1.0
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption, delta and divergence calls, session callouts and price alerts for Tradovate Time & Sales. Read-only.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -1074,6 +1074,13 @@
     '#sqBox .sqName sup{position:relative;top:2px;margin-left:1px;font:bold 8px Arial,sans-serif;color:#ffd60a;vertical-align:top}' +
     '#sqBox .sqTag{margin-top:2px;font-size:9px;font-weight:bold;line-height:1.3;white-space:nowrap}' +
     '#sqBox .sqTools{display:flex;flex-direction:column;gap:3px}' +
+    // tucked away: just the badge, a mute button and a way back
+    '#sqBox.tuck{width:auto}' +
+    '#sqBox.tuck .sqHead{padding:4px;gap:4px}' +
+    '#sqBox.tuck .sqBrand{flex:none;height:34px;padding:0 6px}' +
+    '#sqBox.tuck .sqTxt{display:none}' +
+    '#sqBox.tuck .sqTools{flex-direction:row}' +
+    '#sqBox.tuck #sqGear{display:none}' +
     '#sqBox #sqBody{display:grid;gap:6px;padding:8px}' +
     '#sqBox .sqRow{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
     '#sqBox .sqRow>*{min-width:0}' +
@@ -1171,6 +1178,7 @@
 
   function upsell() {
     const up = $('sqUp');
+    box.classList.remove('tuck');
     $('sqBody').style.display = 'grid';
     up.classList.add('open');
     if (up.scrollIntoView) up.scrollIntoView({ block: 'nearest' });
@@ -1489,7 +1497,23 @@
   }, true);
 
   $('sqGear').onclick = () => { $('sqSet').classList.toggle('open'); keepOnScreen(); };
-  $('sqHide').onclick = () => { $('sqBody').style.display = $('sqBody').style.display === 'none' ? 'grid' : 'none'; keepOnScreen(); };
+  // Three states, in a loop: open, collapsed to the header, tucked away to the badge.
+  function hideTitle() {
+    $('sqHide').title = box.classList.contains('tuck') ? 'Open it back up'
+      : $('sqBody').style.display === 'none' ? 'Tuck it away' : 'Collapse';
+  }
+  $('sqHide').onclick = () => {
+    if (box.classList.contains('tuck')) {
+      box.classList.remove('tuck');
+      $('sqBody').style.display = 'grid';
+    } else if ($('sqBody').style.display === 'none') {
+      box.classList.add('tuck');
+    } else {
+      $('sqBody').style.display = 'none';
+    }
+    hideTitle();
+    keepOnScreen();
+  };
 
   $('sqTest').onclick = () => {
     sampleTape();
