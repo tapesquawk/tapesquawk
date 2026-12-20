@@ -1,0 +1,40 @@
+# Makes a GitHub Release every time a script file changes on main.
+# The Release holds a copy of every .user.js file. GitHub counts each download
+# of those copies, and that is where the install counter gets its numbers.
+# Nothing here changes the scripts themselves.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.user.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time and in order, so the newest commit always ends up as the latest Release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the files
+        run: git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ver() { grep -m1 -oP '^// @version\s+\K\S+' "$1"; }
+          title="TapeSquawk $(ver tapesquawk.user.js) / Vest $(ver tapesquawk-vest.user.js)"
+          gh release create "build-${GITHUB_RUN_NUMBER}" *.user.js \
+            --title "$title" \
+            --notes "Made automatically from the files on main. To install, use the links in the README." \
+            --latest
