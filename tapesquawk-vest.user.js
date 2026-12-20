@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         TapeSquawk for Vest
 // @namespace    tapesquawk
-// @version      1.0
+// @version      1.1
 // @description  Stop watching. Start listening. Sound, voice, sweep, absorption and delta calls, session callouts and price alerts for the Vest Markets Trades list. Free. It never places, changes or cancels orders.
 // @author       TapeSquawk
 // @copyright    2026, TapeSquawk (https://github.com/tapesquawk/tapesquawk)
@@ -31,17 +31,9 @@
   'use strict';
   if (document.getElementById('sqBox')) return; // never run two boxes
 
-  // ===== DISCOUNT: your Vest affiliate offer. Change it only here =====
-  // This script runs on Vest's own trading page, so it shows Vest's offer and no other firm's.
-  // firm = name shown, off = the green badge, line = one short sentence, code = promo code, link = your affiliate link
-  const DEALS = [
-    { firm: 'Vest Markets', off: '2.5% OFF', line: '2.5% off evaluation purchases with the code below.',
-      code: 'ELTAPESQUAWK', link: 'https://next.vestmarkets.com/r/eltapesquawk' }
-  ];
-  const CONTACT = 'tapesquawk@gmail.com'; // where people write
-  const COFFEE = 'https://buymeacoffee.com/tapesquawk'; // the other way to support the app
+  const COFFEE = 'https://buymeacoffee.com/tapesquawk'; // the way to support the app
 
-  const VERSION = '1.0';
+  const VERSION = '1.1';
   const KEY = 'tapeSquawkVest', LKEY = 'tapeSquawkVestLevels';
   // one word of a Trades row: a clock time, or an amount such as "$26,274.25", "$22.08K" or "$10.51"
   const TIME = /^\d{1,2}:\d{2}:\d{2}(\.\d{1,3})?$/;
@@ -75,7 +67,7 @@
     absorb: true, absMin: 250000, absSec: 5, delta: true, deltaMin: 5, deltaBig: 0,
     sessions: true, lead: 5, hourDone: false, evOff: {},
     rearm: false, rearmPts: 10, nearPts: 0, orbMin: 15,
-    alerts: [], pos: null, myPreset: null, offer: true, line2: true, dock: true, auto: true, open: false, v: 3
+    alerts: [], pos: null, myPreset: null, line2: true, dock: true, auto: true, open: false, v: 3
   };
   const cfg = JSON.parse(JSON.stringify(DEF));
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -556,7 +548,6 @@
       const n = nyNow();
       if (root && !root.isConnected) tapeLost(); // the page rebuilt the Trades list, or the Book tab was opened
       dockCheck();
-      offerCheck();
       if (!root && !picking && cfg.auto) autoListen();
       rollDay(n);
       sessionCalls(n);
@@ -932,31 +923,17 @@
       hNum('sqRearmPts', 'Moves away by (points)', 'min="0" step="0.25"') +
       hNum('sqNear', 'Heads-up within (points, 0 = off)', 'min="0" step="0.25"'), '', true) +
     hChk('sqDock', 'Show inside Vest\u2019s Book / Trades card') +
-    hChk('sqLine2', 'Show the discount, coffee and X line under the strip') +
+    hChk('sqLine2', 'Show the coffee and X line under the strip') +
     hChk('sqAuto', 'Listen by itself when the Trades tab is open') +
-    hChk('sqOffer', 'Show the support card at Vest\u2019s checkout') +
     '<button id="sqCheck">Check report</button>' +
     '<button id="sqReset">Reset panel position</button>';
 
   // the tagline lives in the header, under the brand name, so it still shows when collapsed
   const box = document.createElement('div');
   box.id = 'sqBox';
-  // the discounts section: one closed line that opens a card per firm; "coming soon" while the list is empty
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const adHtml = !DEALS.length
-    ? '<a class="sqAd" href="mailto:' + CONTACT + '?subject=TapeSquawk%20prop%20firm%20listing" target="_blank" rel="noopener">' +
-      '<small>DISCOUNTS</small><b>Coming soon</b></a>'
-    : '<details id="sqDeals"><summary><span>' + (DEALS.length === 1 ? 'VEST DISCOUNT CODE<small>' + esc(DEALS[0].off.toLowerCase()) : 'DISCOUNTS<small>' + DEALS.length + ' offers') + '</small></span></summary>' +
-      DEALS.map(d =>
-        '<div class="sqDeal"><div><b>' + esc(d.firm) + '</b><i>' + esc(d.off) + '</i></div>' +
-        '<p>' + esc(d.line) + '</p>' +
-        '<div><span>Code <button class="sqCode" title="Click to copy">' + esc(d.code) + '</button></span>' +
-        '<a href="' + esc(d.link) + '" target="_blank" rel="noopener sponsored">Get deal</a></div></div>').join('') +
-      '<p class="sqFine">Affiliate link. TapeSquawk may earn a commission if you use it. Offers change, so check Vest\u2019s site.</p></details>';
-
   box.innerHTML =
     '<div class="sqHead" id="sqHead" title="Drag to move">' +
-    '<div class="sqBrand">' + LOGO + '<div class="sqTxt"><div class="sqName">TAPE<span>SQUAWK</span></div>' +
+    '<div class="sqBrand">' + LOGO + '<div class="sqTxt"><div class="sqName">TAPE<span>SQUAWK</span><sup>\u2122</sup></div>' +
     '<div class="sqTag">Stop watching. <span>Start listening.</span></div></div></div>' +
     '<div class="sqTools">' +
     '<button class="sqIcon" id="sqMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
@@ -979,12 +956,10 @@
     '<div id="sqStatus">Open Trades to listen</div>' +
     '<div id="sqDelta"></div>' +
     '<div id="sqSet">' + settingsHtml + '</div>' +
-    '<div class="sqSup"><b>TapeSquawk is free.</b> To help keep it free, use the Vest link or code below when you buy, or ' +
-    'buy me a coffee.</div>' +
+    '<div class="sqSup"><b>TapeSquawk is free.</b> To help keep it free, buy me a coffee.</div>' +
     '<a class="sqCoffee" href="' + COFFEE + '" target="_blank" rel="noopener">\u2615 Buy me a coffee</a>' +
-    adHtml +
     '<div class="sqNote">Sound tool only. Not trading advice. Not affiliated with Vest Markets.<br>' +
-    '\u00a9 2026 TapeSquawk. Personal use only.<br>' +
+    '\u00a9 2026 TapeSquawk\u2122. Personal use only.<br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk/blob/main/TUTORIAL.md" target="_blank" rel="noopener">Tutorial</a> \u00b7 ' +
     '<a href="https://forms.gle/Kef6KLPM1ohk3DDF6" target="_blank" rel="noopener">Get updates by email</a><br>' +
     '<a href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">GitHub</a> \u00b7 ' +
@@ -1003,6 +978,7 @@
     '#sqBox .sqTxt{min-width:0}' +
     '#sqBox .sqName{font:900 19px "Arial Black",Arial,sans-serif;line-height:1.1;color:#fff;white-space:nowrap}' +
     '#sqBox .sqName span,#sqBox .sqTag span{color:#ffd60a}' +
+    '#sqBox .sqName sup{position:relative;top:2px;margin-left:1px;font:bold 8px Arial,sans-serif;color:#ffd60a;vertical-align:top}' +
     '#sqBox .sqTag{margin-top:2px;font-size:9px;font-weight:bold;line-height:1.3;white-space:nowrap}' +
     '#sqBox .sqTools{display:flex;flex-direction:column;gap:3px}' +
     '#sqBox #sqBody{display:grid;gap:6px;padding:8px}' +
@@ -1031,29 +1007,11 @@
     '#sqBox .sqSup{font-size:10.5px;line-height:1.35;color:#aab4c8}' +
     '#sqBox .sqSup b{color:#fff}' +
     '#sqBox a.sqCoffee{display:flex;align-items:center;justify-content:center;height:28px;border-radius:7px;background:#ffd60a;color:#000;font-weight:bold;text-decoration:none}' +
-    '#sqBox a.sqAd{display:block;padding:5px 8px;border:1px dashed #ffd60a;border-radius:8px;text-align:center;text-decoration:none}' +
-    '#sqBox details#sqDeals{padding:0;border:1px solid #ffd60a;border-radius:8px;background:#0b142b}' +
-    '#sqBox #sqDeals>summary{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;list-style:none;font-size:10px;letter-spacing:.06em}' +
-    '#sqBox #sqDeals>summary::-webkit-details-marker{display:none}' +
-    '#sqBox #sqDeals>summary small{display:block;margin-top:2px;font-size:9.5px;font-weight:normal;letter-spacing:0;color:#aab4c8}' +
-    '#sqBox #sqDeals>summary::after{content:"\\203A";font-size:17px;line-height:1;transition:transform .15s}' +
-    '#sqBox #sqDeals[open]>summary::after{transform:rotate(90deg)}' +
-    '#sqBox .sqDeal{display:grid;gap:5px;margin:0 6px 6px;padding:8px 9px;border:1px solid #3a4a72;border-radius:8px}' +
-    '#sqBox .sqDeal>div{display:flex;justify-content:space-between;align-items:center;gap:6px}' +
-    '#sqBox .sqDeal b{font-size:12.5px}' +
-    '#sqBox .sqDeal i{padding:2px 6px;border-radius:4px;background:#2fdc6a;color:#000;font-size:9px;font-style:normal;font-weight:bold;white-space:nowrap}' +
-    '#sqBox .sqDeal p{margin:0;font-size:10px;line-height:1.3;color:#aab4c8}' +
-    '#sqBox .sqDeal span{font-size:10px;color:#aab4c8}' +
-    '#sqBox .sqDeal a{color:#ffd60a;font-size:11px;font-weight:bold}' +
-    '#sqBox p.sqFine{margin:0 9px 7px;font-size:9px;line-height:1.35;color:#aab4c8}' +
-    '#sqBox a.sqAd small{display:block;font-size:8.5px;letter-spacing:.06em;color:#aab4c8}' +
-    '#sqBox a.sqAd b{font-size:11px;color:#ffd60a}' +
     '#sqBox button{background:#ffd60a!important;color:#000!important;border:0!important;' +
     'border-radius:7px;padding:5px 8px;font-weight:bold;cursor:pointer}' +
     '#sqBox .sqHead button.sqIcon{width:26px;height:17px;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;' +
     'background:#14213d!important;color:#ffd60a!important}' +
     '#sqBox button#sqArm{background:transparent!important;color:#ffd60a!important;border:2px solid #ffd60a!important}' +
-    '#sqBox button.sqCode{padding:2px 6px;border:1px dashed #ffd60a!important;border-radius:4px;background:transparent!important;color:#fff!important;font:bold 10px Consolas,monospace}' +
     '#sqBox label{color:#fff!important;text-transform:none!important;margin:0}' +
     '#sqBox input[type=number]{width:60px;color:#000!important;background:#fff!important}' +
     '#sqBox .sqF input[type=number],#sqBox .sqF input[type=text]{width:100%;height:28px;text-align:center;font-size:13px;font-weight:bold;' +
@@ -1076,25 +1034,22 @@
   const bar = document.createElement('div');
   bar.id = 'sqBar';
   bar.innerHTML = '<a title="TapeSquawk" href="https://github.com/tapesquawk/tapesquawk" target="_blank" rel="noopener">' +
-    LOGO.replace('width="32" height="26"', 'width="20" height="16"') + '</a><b>TapeSquawk</b><i></i>' +
+    LOGO.replace('width="32" height="26"', 'width="20" height="16"') + '</a><b>TapeSquawk\u2122</b><i></i>' +
     '<span id="sqBarStatus" title="Open Trades to listen">Open Trades</span>' +
     '<button type="button" id="sqBarMute" title="Mute tape calls (Alt+M). Price alerts still sound.">' + I_SPK + '</button>' +
     '<button type="button" id="sqBarGear" title="TapeSquawk panel and settings">' + I_GEAR + '</button>';
-  // the line under the strip: the Vest discount code (opens its card in the panel), Buy Me a Coffee, and the X page
+  // the line under the strip: Buy Me a Coffee and the X page
   const bar2 = document.createElement('div');
   bar2.id = 'sqBar2';
-  bar2.innerHTML = (DEALS.length ? '<button type="button" id="sqBarDeals" title="Vest discount code. Affiliate offer: TapeSquawk may earn a commission.">' +
-    'Vest discount \u203a</button>' : '') + '<span></span>' +
+  bar2.innerHTML = '<span></span>' +
     '<a href="' + COFFEE + '" target="_blank" rel="noopener" title="TapeSquawk is free. A coffee helps keep it that way.">\u2615 Coffee</a>' +
     '<a href="https://x.com/TapeSquawkApp" target="_blank" rel="noopener" title="TapeSquawk on X">X</a>';
   css.textContent +=
     '#sqBar2{display:flex;align-items:center;gap:9px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:24px;padding:0 10px;' +
     'border-bottom:1px solid rgba(128,128,128,.22);font-size:11px;line-height:1;color:inherit;white-space:nowrap;overflow:hidden}' +
     '#sqBar2 span{flex:1}' +
-    '#sqBar2 button{flex:none;padding:0;border:0;background:transparent;color:#ffd60a;font:inherit;font-weight:600;cursor:pointer}' +
-    '#sqBar2 button b{display:inline-block;min-width:14px;padding:1px 4px;border-radius:7px;background:#ffd60a;color:#000;font-size:9.5px;text-align:center}' +
     '#sqBar2 a{flex:none;color:inherit;opacity:.7;text-decoration:none}' +
-    '#sqBar2 a:hover,#sqBar2 button:hover{opacity:1;text-decoration:underline}';
+    '#sqBar2 a:hover{opacity:1;text-decoration:underline}';
   css.textContent +=
     '#sqBar{display:flex;align-items:center;gap:7px;flex:none;align-self:stretch;box-sizing:border-box;width:100%;height:32px;padding:0 10px;' +
     'border-top:1px solid rgba(128,128,128,.22);border-bottom:1px solid rgba(128,128,128,.22);font-size:12px;line-height:1;color:inherit;' +
@@ -1120,12 +1075,12 @@
     '#sqBox.skin .sqName{color:var(--sqF)}' +
     '#sqBox.skin button{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
     '#sqBox.skin button#sqPick,#sqBox.skin button#sqAlertAdd{background:#fff!important;color:#000!important}' +
-    '#sqBox.skin button#sqArm,#sqBox.skin button.sqCode{background:transparent!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
+    '#sqBox.skin button#sqArm{background:transparent!important;color:var(--sqF)!important;border:1px solid var(--sqL)!important}' +
     '#sqBox.skin .sqHead button.sqIcon{background:rgba(128,128,128,.2)!important;color:var(--sqF)!important}' +
     '#sqBox.skin label{color:var(--sqF)!important}' +
-    '#sqBox.skin .sqTog,#sqBox.skin .sqDeal,#sqBox.skin details#sqDeals{border-color:var(--sqL)}' +
+    '#sqBox.skin .sqTog{border-color:var(--sqL)}' +
     '#sqBox.skin #sqSet,#sqBox.skin details{border-top-color:var(--sqL)}' +
-    '#sqBox.skin #sqStatus,#sqBox.skin details#sqDeals{background:rgba(128,128,128,.13)}' +
+    '#sqBox.skin #sqStatus{background:rgba(128,128,128,.13)}' +
     '#sqBox.skin input[type=number],#sqBox.skin input[type=text],#sqBox.skin .sqF input[type=number],#sqBox.skin .sqF input[type=text]' +
     '{color:var(--sqF)!important;background:rgba(128,128,128,.13)!important;border:1px solid var(--sqL)!important;border-radius:7px}' +
     '#sqBox.skin select{color:#fff!important;background:#232826!important;border:1px solid var(--sqL);border-radius:6px}';
@@ -1194,167 +1149,6 @@
     else if (v) place(v.card.getBoundingClientRect().left - box.offsetWidth - 8, bar.getBoundingClientRect().top);
   }
   bar.querySelector('#sqBarGear').onclick = () => openPanel(!cfg.open);
-  // the discounts button opens the panel at the cards, where the codes, links and the affiliate note are
-  if (bar2.querySelector('#sqBarDeals')) bar2.querySelector('#sqBarDeals').onclick = () => {
-    openPanel(true);
-    const d = $('sqDeals');
-    if (d) { d.open = true; if (d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); }
-    keepOnScreen();
-  };
-
-  // ---------- the support card at Vest's checkout ----------
-  // TapeSquawk for Vest is free. When Vest shows an empty discount code box, a small card beside the box asks
-  // for support: use the TapeSquawk code, or buy a coffee. Nothing is typed, changed or sent unless the trader
-  // clicks. A box that already holds a code is left alone and gets no card, and Settings turns the card off.
-  // The code and its wording come from the Vest entry in DEALS at the top of this file.
-  const OFFER = DEALS.find(d => /vestmarkets\.com/.test(d.link)) || null;
-  let offerHost = null, offerFor = null, offerHidden = false, offerUsed = false, offerKey = '', lastInputs = '';
-  css.textContent +=
-    '#sqCodeLine{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:block}' +
-    '#sqCodeLine>div{position:absolute;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;' +
-    'background:#18181b;color:#f0f0f1;border:1px solid rgba(255,255,255,.14);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);' +
-    'font:12px/1.35 Inter,"Segoe UI",Arial,sans-serif;pointer-events:auto;text-align:left}' +
-    '#sqCodeLine p{flex:1 1 100%;margin:0}' +
-    '#sqCodeLine p a{color:#ffd60a}' +
-    '#sqCodeLine p small{display:block;margin-top:2px;font-size:10.5px;color:#9a9aa2}' +
-    '#sqCodeLine button{flex:none;height:26px;padding:0 9px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:transparent;' +
-    'color:#f0f0f1;font:600 11.5px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;white-space:nowrap}' +
-    '#sqCodeLine button.go{background:#ffd60a;border-color:#ffd60a;color:#000}' +
-    '#sqCodeLine button.link{margin-left:auto;height:auto;padding:0 2px;border:0;color:#9a9aa2;font-weight:400;text-decoration:underline}';
-
-  // a discount code box: told by its label words, or by the styling Vest gives these boxes
-  const isCodeBox = el => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && /^(text|search|)$/.test(el.type) &&
-    !box.contains(el) && el.getClientRects().length > 0 &&
-    (/discount|promo|coupon/i.test([el.placeholder, el.getAttribute('aria-label'), el.name, el.id].join(' ')) ||
-      /not-placeholder-shown:uppercase/.test(el.className));
-  // what the boxes on a page are, for the report. Never what is typed in them
-  const describeInputs = scope => Array.from(scope.querySelectorAll('input')).filter(el => !box.contains(el) && el.getClientRects().length > 0)
-    .slice(0, 12).map(el => '<input type=' + el.type + ' placeholder=' + JSON.stringify(el.placeholder) + ' label=' + JSON.stringify(el.getAttribute('aria-label') || '') +
-      ' class=' + JSON.stringify(String(el.className).slice(0, 140)) + (el.readOnly ? ' read-only' : '') + (isCodeBox(el) ? ' CODE BOX' : '') + '>').join('\n');
-
-  function closeOffer() {
-    if (offerHost) offerHost.remove();
-    offerHost = offerFor = null;
-  }
-
-  // once a second: show, move or remove the card
-  function offerCheck() {
-    const dlg = Array.from(document.querySelectorAll('[role="dialog"]')).find(d => d.getClientRects().length > 0);
-    const seen = dlg && describeInputs(dlg);
-    if (seen) lastInputs = seen;
-    const all = OFFER && cfg.offer ? Array.from(document.querySelectorAll('input')).filter(isCodeBox) : [];
-    const el = all.find(x => x.closest('[role="dialog"]')) || all[0] || null; // Vest's purchase window first
-    if (!el) { offerHidden = offerUsed = false; closeOffer(); return; } // no code box left: that checkout is over
-    // the ask is made only at an empty box: somebody who already has a code keeps it, and is not asked to give it up
-    const state = offerUsed ? 'thanks' : el.value.trim() ? '' : 'ask';
-    if (offerHidden || !state) { closeOffer(); return; }
-    const home = el.closest('[role="dialog"]') || document.body;
-    if (!offerHost || offerFor !== el || offerHost.parentNode !== home || offerKey !== state) drawOffer(el, home, state);
-    placeOffer();
-  }
-
-  function drawOffer(el, home, state) {
-    closeOffer();
-    offerFor = el;
-    offerKey = state;
-    offerHost = document.createElement('div');
-    offerHost.id = 'sqCodeLine';
-    // presses stay inside the card, so Vest's purchase window does not read them as its own
-    ['pointerdown', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup', 'keypress', 'focusin', 'focusout'].forEach(t =>
-      offerHost.addEventListener(t, e => e.stopPropagation()));
-    const card = document.createElement('div');
-    card.setAttribute('role', 'status');
-    // every button is type="button": inside Vest's form a plain button would submit the form
-    const b = (text, cls, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; if (cls) x.className = cls; x.onclick = fn; return x; };
-    const hide = () => { offerHidden = true; offerCheck(); };
-    const p = document.createElement('p'), strong = document.createElement('b'), fine = document.createElement('small');
-    const coffee = document.createElement('a');
-    coffee.href = COFFEE; coffee.target = '_blank'; coffee.rel = 'noopener'; coffee.textContent = 'buy me a coffee';
-    if (state === 'thanks') {
-      strong.textContent = OFFER.code + ' is in the box. ';
-      fine.textContent = 'Check that Vest shows its discount beside the box before you buy.';
-      p.append(strong, 'Thank you for supporting TapeSquawk.', fine);
-      card.append(p, b('OK', '', hide));
-    } else {
-      strong.textContent = 'TapeSquawk is free. ';
-      fine.textContent = 'Affiliate code: TapeSquawk earns a commission when it is used. Nothing changes unless you click.';
-      p.append(strong, 'To help keep it free, use code ' + OFFER.code + ' (' + OFFER.line.replace(/ with the code below\.?$/, '') + '), or ', coffee, '.', fine);
-      card.append(p, b('Use ' + OFFER.code, 'go', useOffer), b('Not now', '', hide),
-        b('Don\u2019t show again', 'link', () => { cfg.offer = false; save(); syncs.forEach(f => f()); closeOffer(); status('Support card off. Settings brings it back.'); }));
-    }
-    offerHost.appendChild(card);
-    home.appendChild(offerHost);
-  }
-
-  // Where the card goes. In the free space beside the code box when there is some, so it covers nothing of Vest's:
-  // to the right of the box and its labels, or to the left. Failing that: just outside a window that does not clip,
-  // and last of all right under the box, or over it.
-  function placeOffer() {
-    if (!offerHost || !offerFor || !offerFor.isConnected) return;
-    const card = offerHost.firstChild, H = offerHost.getBoundingClientRect(), r = offerFor.getBoundingClientRect();
-    const home = offerHost.parentNode, win = home !== document.body ? home.getBoundingClientRect() : null;
-    const edge = win || { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth };
-    // the row the box sits in, and how far its own words reach on each side ("Enter Discount Code", "5-10% Discount")
-    let row = offerFor.parentElement;
-    while (row && row.parentElement && row.parentElement !== home && row.parentElement.getBoundingClientRect().height <= r.height + 28) row = row.parentElement;
-    let L = r.left, R = r.right;
-    if (row) {
-      Array.from(row.querySelectorAll('*')).concat(row).forEach(x => {
-        if (x.children.length || x === offerHost || offerHost.contains(x)) return;
-        const q = x.getBoundingClientRect();
-        if (q.width && q.height && q.bottom > r.top - 4 && q.top < r.bottom + 4) { L = Math.min(L, q.left); R = Math.max(R, q.right); }
-      });
-    }
-    const roomR = edge.right - 16 - (R + 14), roomL = (L - 14) - (edge.left + 16);
-    let left = null, top = null, w = 0;
-    if (Math.max(roomR, roomL) >= 270) { // beside the box
-      w = Math.min(400, Math.max(roomR, roomL));
-      card.style.width = w + 'px';
-      left = roomR >= roomL || roomR >= 270 ? R + 14 : L - 14 - w;
-      top = Math.min(r.top - 6, edge.bottom - 8 - card.offsetHeight);
-      top = Math.max(top, edge.top + 8);
-    } else {
-      w = Math.min(430, Math.max(240, edge.width - 16));
-      card.style.width = w + 'px';
-      const h = card.offsetHeight, cs = win ? getComputedStyle(home) : null;
-      left = r.left + r.width / 2 - w / 2;
-      if (win && cs.overflowX === 'visible' && cs.overflowY === 'visible') { // just outside the window
-        left = win.left + win.width / 2 - w / 2;
-        if (win.bottom + 8 + h <= innerHeight - 4) top = win.bottom + 8;
-        else if (win.top - 8 - h >= 4) top = win.top - 8 - h;
-      }
-      if (top === null) { // under the box, or over it when there is no room under
-        top = r.bottom + 6;
-        // another tool's line may already sit under the box (the Vest copier's): go under that one
-        const other = document.getElementById('vc-code'), on = other && other.shadowRoot && other.shadowRoot.querySelector('.note');
-        if (on) { const o = on.getBoundingClientRect(); if (o.height && Math.abs(o.top - r.bottom) < 40) top = o.bottom + 6; }
-        if (top + h > edge.bottom - 4) top = Math.max(edge.top + 4, r.top - 6 - h);
-        left = Math.min(Math.max(edge.left + 8, left), edge.right - w - 8);
-      }
-    }
-    // the layer's own corner is the starting point: inside Vest's window "fixed" is counted from the window
-    card.style.left = Math.round(left - H.left) + 'px';
-    card.style.top = Math.round(top - H.top) + 'px';
-  }
-  window.addEventListener('resize', placeOffer);
-  window.addEventListener('scroll', placeOffer, true);
-
-  // The one click: the code goes on the clipboard and into the empty box.
-  // Nothing is ever bought, applied or submitted for the trader.
-  function useOffer() {
-    const el = offerFor, code = OFFER.code;
-    if (!el || !el.isConnected) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(() => {});
-    if (!el.value.trim()) {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, code);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      offerUsed = true;
-    }
-    offerCheck();
-    try { el.focus(); } catch (e) {}
-  }
-
   // starts listening as soon as the Trades list is on the page, so there is nothing to pick
   function autoListen() {
     const v = vestCard(), info = { seen: 0 };
@@ -1382,17 +1176,6 @@
 
   // keep typing in the panel away from the trading page's hotkeys
   ['keydown', 'keyup', 'keypress'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
-
-  // ---------- prop firm discounts ----------
-  if ($('sqDeals')) $('sqDeals').addEventListener('toggle', keepOnScreen);
-  box.querySelectorAll('.sqCode').forEach(b => {
-    b.onclick = () => {
-      const code = b.textContent;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => status('Code ' + code + ' copied')).catch(() => status('Code: ' + code));
-      } else status('Code: ' + code);
-    };
-  });
 
   // ---------- drag to move ----------
   function place(x, y) {
@@ -1500,7 +1283,6 @@
   bind('sqNear', () => cfg.nearPts, v => { cfg.nearPts = atLeast(0, v, 0); nearSet.clear(); });
   bind('sqDock', () => cfg.dock, v => { cfg.dock = v; bootWait = 0; dockCheck(); });
   bind('sqLine2', () => cfg.line2, v => { cfg.line2 = v; dockCheck(); });
-  bind('sqOffer', () => cfg.offer, v => { cfg.offer = v; offerHidden = false; offerCheck(); });
   bind('sqAuto', () => cfg.auto, v => { cfg.auto = v; if (!v && !root) status('Press Pick tape'); });
 
   // which session callouts are on
@@ -1835,8 +1617,6 @@
       if (rows[0]) around(rows[0].el, out);
     } else out.push('not listening: no Trades list picked. Times found on the page: ' + timeNodes(60).length +
       ', Trades tab on the page: ' + (vestCard() ? (vestCard().list.getClientRects().length ? 'yes' : 'yes, folded away') : 'no'));
-    out.push('', 'boxes on this page (what they are, never what is typed in them):', describeInputs(document.body) || 'none',
-      '', 'boxes in the last pop-up window seen:', lastInputs || 'none seen');
     showReport(out.join('\n'));
   };
 

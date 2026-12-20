@@ -284,7 +284,7 @@ TapeSquawk for Vest is a separate script for the Trades list on Vest Markets (ne
 It is built into Vest's page. Look in the card that has the **Book** and **Trades** tabs:
 
 - **The strip**, right under the two tabs: the TapeSquawk logo, a dot (green while listening), the last call, a speaker button to mute, and a gear button that opens the panel.
-- **The line under the strip**: the Vest discount code, a coffee link and the TapeSquawk page on X.
+- **The line under the strip**: a coffee link and the TapeSquawk page on X.
 - **The panel** opens beside the card when you click the gear. It has the same controls as sections 1 to 5 and 7 to 11 of this tutorial. Drag its header to move it. The minus button closes it.
 
 ### Start listening
@@ -313,9 +313,7 @@ On a fast tape some calls are skipped so that each call you hear is finished.
 
 ### Free, and how to support it
 
-<img src="tut-vest-support.png" width="700" alt="The support card beside Vest's discount code box">
-
-The panel has your options: the Vest link and code `ELTAPESQUAWK`, and a **Buy me a coffee** button. When you open Vest's purchase window with an empty discount code box, a small card beside the box offers the code. It types the code only if you click **Use**. It never replaces a code that is already there and never buys anything. **Not now** hides it for that visit, and **Don't show again** turns it off. The code is an affiliate code: TapeSquawk earns a commission when it is used.
+TapeSquawk for Vest is free, with nothing to unlock. If it helps you, there is a **Buy me a coffee** button at the bottom of the panel and a coffee link in the line under the strip.
 
 ### Settings that are only on Vest
 
@@ -324,7 +322,6 @@ The panel has your options: the Vest link and code `ELTAPESQUAWK`, and a **Buy m
 At the bottom of Settings:
 
 - **Show inside Vest's Book / Trades card**: turn it off to get the floating panel instead.
-- **Show the discount, coffee and X line under the strip**
+- **Show the coffee and X line under the strip**
 - **Listen by itself when the Trades tab is open**: turn it off to use **Pick tape** by hand.
-- **Show the support card at Vest's checkout**
 - **Check report**: shows what TapeSquawk reads from the page. Send a screenshot of it if something looks wrong. Check it for account details first.

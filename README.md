@@ -41,7 +41,7 @@ The two lists below are for Tradovate and NinjaTrader Web. On Vest everything in
 
 ## TapeSquawk for Vest
 
-A separate script for the Trades list on [Vest Markets](https://next.vestmarkets.com/r/eltapesquawk) (next.vestmarkets.com). It is free, with every feature unlocked.
+A separate script for the Trades list on Vest Markets (next.vestmarkets.com). It is free, with every feature unlocked.
 
 - **Built into Vest's page.** A slim strip sits inside the Book / Trades card and shows the last call, with a mute button and a button for the panel. There is no floating box unless you ask for one in Settings.
 - **Nothing to pick.** Open the **Trades** tab and it starts listening. On the **Book** tab it waits.
@@ -49,7 +49,7 @@ A separate script for the Trades list on [Vest Markets](https://next.vestmarkets
 - **One trade, one call.** Vest lists a large trade as many small rows. Rows with the same side, price and second are joined into one print, and a run through several prices is called once as a sweep, for example "Sell 638 K sweep to 5 7 6".
 - **Calls are not cut off.** On a fast tape some calls are skipped, but each one you hear is whole.
 
-**Free, and how to support it.** If TapeSquawk for Vest is useful to you, sign up or buy on Vest with the link above or the code `ELTAPESQUAWK`, or [buy me a coffee](https://buymeacoffee.com/tapesquawk). The link and code are affiliate offers: TapeSquawk earns a commission when they are used.
+**Free, and how to support it.** If TapeSquawk for Vest is useful to you, you can [buy me a coffee](https://buymeacoffee.com/tapesquawk).
 
 ## Get Premium
 
@@ -96,7 +96,7 @@ Tampermonkey checks this page for new versions and updates the script on its own
 ## Is it safe?
 
 - **Read-only.** It reads the Time & Sales text on your screen. It never touches your account, positions or orders, and it contains no order code.
-- **On Vest, what it adds to the page.** The strip and one line under it inside the Book / Trades card, and a small support card beside Vest's discount code box when that box is empty. The card types the TapeSquawk code into the box only if you click **Use**. It never replaces a code that is already there, and it never applies a code, buys or submits anything. Settings turns the strip, the line and the card off.
+- **On Vest, what it adds to the page.** The strip and one line under it inside the Book / Trades card. It never types into Vest's page, and it never buys or submits anything. Settings turns the strip and the line off.
 - **Nothing leaves your browser.** TapeSquawk makes no network requests. Your settings and sound files stay in your browser's own storage. The small links at the bottom of the panel only open when you click them. They are plain text, with no tracking code or remote images. If it can't find the tape it can show a debug report on screen, and copying that report is up to you. One thing to know about voices: any voice marked "(online)" in the voice list is made on your browser maker's servers, so the spoken words (such as "Buy 25 at 5 0 8") are sent there. Pick a voice without that mark to keep everything on your computer.
 - **One plain file.** There is no hidden or scrambled code. You can read all of it in [tapesquawk.user.js](tapesquawk.user.js). Your Premium code is checked inside your browser and is never sent anywhere.
 - **Easy to remove.** Delete it from Tampermonkey at any time.
